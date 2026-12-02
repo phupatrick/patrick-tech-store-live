@@ -6,12 +6,6 @@ const ZALO_LINK = 'https://zalo.me/0933684560';
 const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
 const TICKET_LINK = import.meta.env.VITE_TICKET_URL || 'https://telegram-ticket-system.vercel.app/';
 
-const fallbackProducts = [
-  { id: 1, title: 'Windows 11 Pro - Key bản quyền', category: 'Voucher giảm giá & Tài khoản', price: 890000, priceText: '890.000đ', image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=85', badge: 'Sản phẩm của Patrick Tech', sourceType: 'web', description: 'Key bản quyền chính hãng, kích hoạt nhanh và có hỗ trợ cài đặt từ xa.' },
-  { id: 2, title: 'Canva Pro - Gói 12 tháng', category: 'Voucher giảm giá & Tài khoản', price: 299000, priceText: '299.000đ', image: 'https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=85', badge: 'Sản phẩm của Patrick Tech', sourceType: 'web', description: 'Tài khoản dùng ổn định, phù hợp cho thiết kế, social và dựng nội dung.' },
-  { id: 3, title: 'Voucher giảm giá AI Premium', category: 'Voucher giảm giá & Tài khoản', price: 1490000, priceText: '1.490.000đ', image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85', badge: 'Sản phẩm của Patrick Tech', sourceType: 'web', description: 'Voucher hỗ trợ giảm chi phí khi mua các gói công cụ AI và phần mềm số.' },
-  { id: 4, title: 'Landing Page React + Tailwind', category: 'Voucher giảm giá & Tài khoản', price: 2200000, priceText: '2.200.000đ', image: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=900&q=85', badge: 'Sản phẩm của Patrick Tech', sourceType: 'web', description: 'Mẫu code tối ưu mobile, sạch và dễ chỉnh sửa để dùng ngay cho bán hàng.' },
-];
 
 const initialRequests = [
   { initials: 'AN', title: 'Tìm tài khoản Adobe Creative Cloud', detail: 'Ưu tiên gói 1 năm, có hướng dẫn kích hoạt.', budget: 'Dưới 900.000đ', time: '12 phút trước' },
@@ -79,11 +73,11 @@ const copy = {
     detail: 'Mô tả chi tiết',
     budget: 'Ngân sách',
     postRequest: 'Đăng nhu cầu',
-    created: 'Bài đăng đã được gửi và đang chờ duyệt.',
-    requestCreated: 'Nhu cầu tìm mua đã được đăng.',
+    created: 'Đây là biểu mẫu xem thử. Bạn có thể liên hệ qua Zalo để đăng bán.',
+    requestCreated: 'Bản xem thử chỉ hiển thị trong phiên này. Liên hệ qua Zalo để gửi yêu cầu.',
     noResult: 'Sản phẩm không có sẵn trong kho, vui lòng liên hệ admin để đặt hàng.',
     loadingProducts: 'Đang tải sản phẩm, quý khách vui lòng đợi!',
-    catalogError: 'Chưa tải được dữ liệu mới nhất, đang hiển thị dữ liệu dự phòng.',
+    catalogError: 'Chưa tải được danh mục mới nhất. Vui lòng tải lại trang hoặc liên hệ qua Zalo.',
     footer: 'Nơi giao dịch tài nguyên số gọn gàng, minh bạch.',
     saved: 'sản phẩm đã lưu',
     requestNow: 'Vừa xong',
@@ -111,8 +105,6 @@ const copy = {
     ticketServiceLabel: 'Tên dịch vụ / Gói tài khoản',
     ticketServiceNewLabel: 'Tên dịch vụ / Nội dung cần làm',
     ticketServicePlaceholder: 'Ví dụ: Canva Pro, tài khoản hoặc dịch vụ cần hỗ trợ',
-    ticketAccountLabel: 'Thông tin tài khoản lỗi',
-    ticketAccountPlaceholder: 'Email, username hoặc mã đơn hàng',
     ticketPurchaseLabel: 'Ngày mua',
     ticketPurchasePlaceholder: 'Ví dụ: 01/09/2026',
     ticketWarrantyPeriodLabel: 'Hạn bảo hành',
@@ -183,11 +175,11 @@ const copy = {
     detail: 'Details',
     budget: 'Budget',
     postRequest: 'Post request',
-    created: 'Your listing has been submitted for review.',
-    requestCreated: 'Your wanted request is now live.',
+    created: 'This form is a preview. Contact us on Zalo to submit a listing.',
+    requestCreated: 'This preview is visible in this session only. Contact us on Zalo to send your request.',
     noResult: 'Products are not currently available in stock. Please contact an admin to place an order.',
     loadingProducts: 'Loading products, please wait!',
-    catalogError: 'Latest data is unavailable, showing backup products.',
+    catalogError: 'The latest catalog could not be loaded. Reload the page or contact us on Zalo.',
     footer: 'A clear marketplace for digital resources.',
     saved: 'saved products',
     requestNow: 'Just now',
@@ -215,8 +207,6 @@ const copy = {
     ticketServiceLabel: 'Service / Account package',
     ticketServiceNewLabel: 'Service / Task name',
     ticketServicePlaceholder: 'Example: Canva Pro, account, or service',
-    ticketAccountLabel: 'Affected account information',
-    ticketAccountPlaceholder: 'Email, username, or order ID',
     ticketPurchaseLabel: 'Purchase date',
     ticketPurchasePlaceholder: 'Example: Sep 1, 2026',
     ticketWarrantyPeriodLabel: 'Warranty period',
@@ -412,7 +402,7 @@ function CatalogDescription({ text }) {
 function Logo() {
   return (
     <a className="logo" href="https://patricktechmedia.com" target="_blank" rel="noreferrer" aria-label="patricktechmedia.com">
-      <img src="./patrick-tech-media-icon.svg" alt="Patrick Tech Media" />
+      <img src="/patrick-tech-media-icon.svg" alt="Patrick Tech Media" />
       <span>Patrick Tech Store</span>
     </a>
   );
@@ -547,6 +537,13 @@ function CourseLibrary({ language, courses }) {
   </section>;
 }
 
+const normalizeSearch = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+
+function pageFromLocation() {
+  const path = window.location.pathname.replace(/\/$/, '');
+  return path === '/courses' ? 'courses' : path === '/ticket' ? 'ticket' : 'store';
+}
+
 export default function App() {
   const [language, setLanguage] = useState('vi');
   const [query, setQuery] = useState('');
@@ -559,10 +556,8 @@ export default function App() {
   const [library, setLibrary] = useState(baseCourses);
   const [catalogStatus, setCatalogStatus] = useState('loading');
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [activePage, setActivePage] = useState(() => window.location.pathname === '/courses' ? 'courses' : window.location.pathname === '/ticket' ? 'ticket' : 'store');
+  const [activePage, setActivePage] = useState(pageFromLocation);
   const [activeCategory, setActiveCategory] = useState('all');
-  const [translatedCatalog, setTranslatedCatalog] = useState({});
-  const [translatedTitles, setTranslatedTitles] = useState({});
   const [ticketSubmitting, setTicketSubmitting] = useState(false);
   const [ticketCode, setTicketCode] = useState('');
   const [ticketProductTitle, setTicketProductTitle] = useState(() => new URLSearchParams(window.location.search).get('product') || '');
@@ -571,10 +566,10 @@ export default function App() {
   const localizedProducts = useMemo(() => products.map((product) => ({
     ...product,
     title: language === 'en'
-      ? (translatedTitles[String(product.id || product.path || product.title)] || translateCatalogText(product.title, language))
+      ? translateCatalogText(product.title, language)
       : product.title,
     category: localizedCategory(product, language),
-  })), [products, language, translatedTitles]);
+  })), [products, language]);
   const priceInput = Number(sellPrice.replace(/\D/g, '')) || 0;
   const pageNote = activePage === 'seller'
     ? { title: t.sellerNoteTitle, text: t.sellerNoteText }
@@ -586,62 +581,24 @@ export default function App() {
 
   const filteredProducts = useMemo(
     () => localizedProducts.filter((product) => {
-      const matchesCategory = activeCategory === 'all' || product.catalogCategory === activeCategory;
-      const searchable = `${product.title} ${product.category} ${product.description || ''}`.toLowerCase();
-      return matchesCategory && searchable.includes(query.toLowerCase());
+      const matchesCategory = activeCategory === 'all' || (product.catalogCategory || 'software') === activeCategory;
+      const searchable = normalizeSearch([product.title, product.category, product.description].join(' '));
+      return matchesCategory && searchable.includes(normalizeSearch(query));
     }),
     [localizedProducts, query, activeCategory]
   );
 
   useEffect(() => {
-    if (language !== 'en' || !products.length) return;
-    const untranslated = products.filter((product) => !translatedTitles[String(product.id || product.path || product.title)]);
-    if (!untranslated.length) return;
-
-    let active = true;
-    fetch('/api/translate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texts: untranslated.map((product) => product.title) }),
-    })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('title translation unavailable'))))
-      .then((data) => {
-        if (!active || !Array.isArray(data.translations)) return;
-        setTranslatedTitles((current) => ({
-          ...current,
-          ...Object.fromEntries(untranslated.map((product, index) => [
-            String(product.id || product.path || product.title),
-            data.translations[index] || translateCatalogText(product.title, 'en'),
-          ])),
-        }));
-      });
-
-    return () => { active = false; };
-  }, [language, products, translatedTitles]);
-
-  useEffect(() => {
-    if (language !== 'en' || !selectedProduct?.description) return;
-    const productKey = String(selectedProduct.id || selectedProduct.path || selectedProduct.title);
-    if (translatedCatalog[productKey]) return;
-
-    let active = true;
-    fetch('/api/translate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: selectedProduct.description }),
-    })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('translation unavailable'))))
-      .then((data) => {
-        if (active && data.translated) {
-          setTranslatedCatalog((current) => ({ ...current, [productKey]: data.translated }));
-        }
-      })
-      .catch(() => {
-        if (active) setTranslatedCatalog((current) => ({ ...current, [productKey]: translateCatalogText(selectedProduct.description, 'en') }));
-      });
-
-    return () => { active = false; };
-  }, [language, selectedProduct, translatedCatalog]);
+    const restorePage = event => {
+      setActivePage(event.state?.page || pageFromLocation());
+      setSelectedProduct(null);
+      setTicketCode('');
+      setTicketProductTitle(new URLSearchParams(window.location.search).get('product') || '');
+      setModal(null);
+    };
+    window.addEventListener('popstate', restorePage);
+    return () => window.removeEventListener('popstate', restorePage);
+  }, []);
 
   const showNotice = (message) => {
     setNotice(message);
@@ -677,14 +634,8 @@ export default function App() {
 
   const selectPage = (page) => {
     setActivePage(page);
-    window.history.replaceState({}, '', page === 'courses' ? '/courses' : '/');
+    window.history.pushState({ page }, '', page === 'courses' ? '/courses/' : '/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const openTicketModal = (product = null) => {
-    setSelectedProduct(product);
-    setTicketCode('');
-    setModal('ticket');
   };
 
   const submitTicket = async (event) => {
@@ -692,7 +643,7 @@ export default function App() {
     setTicketSubmitting(true);
     const form = new FormData(event.currentTarget);
     const productTitle = selectedProduct
-      ? (language === 'en' ? (translatedTitles[String(selectedProduct.id || selectedProduct.path || selectedProduct.title)] || translateCatalogText(selectedProduct.title, 'en')) : selectedProduct.title)
+      ? (language === 'en' ? translateCatalogText(selectedProduct.title, 'en') : selectedProduct.title)
       : ticketProductTitle;
     try {
       const response = await fetch(`${TICKET_LINK.replace(/\/$/, '')}/api/tickets`, {
@@ -724,12 +675,12 @@ export default function App() {
   };
 
   const openTicketPage = (product = null) => {
-    const title = product ? (language === 'en' ? (translatedTitles[String(product.id || product.path || product.title)] || translateCatalogText(product.title, 'en')) : product.title) : '';
+    const title = product ? (language === 'en' ? translateCatalogText(product.title, 'en') : product.title) : '';
     setSelectedProduct(product);
     setTicketProductTitle(title);
     setTicketCode('');
     setActivePage('ticket');
-    window.history.pushState({}, '', title ? `/ticket?product=${encodeURIComponent(title)}` : '/ticket');
+    window.history.pushState({}, '', title ? `/ticket/?product=${encodeURIComponent(title)}` : '/ticket/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -739,10 +690,10 @@ export default function App() {
     async function loadProducts() {
       try {
         // Static catalog pre-fetched at build time (GitHub Pages has no server API).
-        const response = await fetch('./catalog.json');
+        const response = await fetch('/catalog.json', { signal: AbortSignal.timeout(10000) });
         if (!response.ok) throw new Error('catalog fetch failed');
         const data = await response.json();
-        if (active && Array.isArray(data.products) && data.products.length) {
+        if (active && Array.isArray(data.products)) {
           setProducts(data.products.map(normalizeProduct));
           try {
             const response = await fetch(TICKET_LINK.replace(/\/$/, '') + '/api/store-admin?public=1', {signal: AbortSignal.timeout(6000)});
@@ -768,7 +719,6 @@ export default function App() {
         }
       } catch {
         if (active) {
-          setProducts(fallbackProducts.map((item) => normalizeProduct(item)));
           setCatalogStatus('error');
         }
       }
@@ -821,7 +771,7 @@ export default function App() {
             </div>
             <div className="hero-media">
               <div className="media-grid"></div>
-              <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1200&q=90" alt="Lập trình trên màn hình máy tính" />
+              <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=960&q=80" alt="Lập trình trên màn hình máy tính" />
               <div className="hero-status"><span></span><div><b>{t.verified}</b><small>{t.digital}</small></div></div>
               <div className="fee-orb"><span>{t.fee}</span><b>0.50 USD</b></div>
             </div>
@@ -949,29 +899,7 @@ export default function App() {
         <div className="modal-backdrop" onMouseDown={() => setModal(null)}>
           <section className="modal" onMouseDown={(event) => event.stopPropagation()}>
             <button className="modal-close" aria-label={t.close} onClick={() => setModal(null)}>×</button>
-            {modal === 'ticket' ? (
-              ticketCode ? (
-                <div className="contact-sheet ticket-success">
-                  <p className="section-kicker">{t.ticketSuccess}</p>
-                  <h2>{t.ticketSuccess}</h2>
-                  <p>{t.ticketSuccessText} <strong>{ticketCode}</strong></p>
-                  <button className="button button-primary button-full" onClick={() => setModal(null)}>{t.close}</button>
-                </div>
-              ) : (
-                <form onSubmit={submitTicket}>
-                  <p className="section-kicker">{t.ticket}</p>
-                  <h2>{t.ticketTitle}</h2>
-                  <p className="ticket-intro">{t.ticketIntro}</p>
-                  {selectedProduct ? <p className="contact-product ticket-selected-product">{language === 'en' ? (translatedTitles[String(selectedProduct.id || selectedProduct.path || selectedProduct.title)] || translateCatalogText(selectedProduct.title, 'en')) : selectedProduct.title}</p> : null}
-                  <label>{t.ticketName}<input name="client_name" required autoComplete="name" /></label>
-                  <label>{t.ticketContactType}<select name="contact_type" defaultValue="Telegram" required><option value="Telegram">Telegram</option><option value="Zalo">Zalo</option><option value="WhatsApp">WhatsApp</option><option value="Facebook">Facebook</option><option value="Gmail">Gmail</option><option value="Điện thoại">{language === 'en' ? 'Phone' : 'Điện thoại'}</option><option value="Khác">{language === 'en' ? 'Other' : 'Khác'}</option></select></label>
-                  <label>{t.ticketContactInfo}<input name="contact_info" required placeholder={t.ticketContactPlaceholder} /></label>
-                  <label>{t.ticketRequestType}<select name="request_type" defaultValue="new_task" required><option value="new_task">{t.ticketNewTask}</option><option value="warranty">{t.ticketWarranty}</option></select></label>
-                  <label>{t.ticketDetails}<textarea name="details" required placeholder={t.ticketDetailsPlaceholder} defaultValue={selectedProduct ? `Product: ${selectedProduct.title}` : ''} /></label>
-                  <button className="button button-primary button-full" type="submit" disabled={ticketSubmitting}>{ticketSubmitting ? t.ticketSending : t.ticketSend} <b>↗</b></button>
-                </form>
-              )
-            ) : modal === 'listing' ? (
+            {modal === 'listing' ? (
               <form onSubmit={submitListing}>
                 <p className="section-kicker">{t.listing}</p>
                 <h2>{t.servicesTitle}</h2>
@@ -996,7 +924,7 @@ export default function App() {
                 <div className="product-detail-summary">
                   <img src={selectedProduct?.image} alt="" />
                   <div>
-                    <p className="contact-product">{language === 'en' ? (translatedTitles[String(selectedProduct?.id || selectedProduct?.path || selectedProduct?.title)] || translateCatalogText(selectedProduct?.title, 'en')) : selectedProduct?.title}</p>
+                    <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
                     <dl className="detail-list">
                       <div><dt>{t.priceLabel}</dt><dd>{formatPrice(selectedProduct?.price, selectedProduct?.priceText, language)}</dd></div>
                       <div><dt>{t.sellerLabel}</dt><dd>{selectedProduct?.sellerName || 'Patrick Tech Media'}</dd></div>
@@ -1006,7 +934,7 @@ export default function App() {
                 <div className="description-sheet">
                   {selectedProduct?.description
                     ? <CatalogDescription text={language === 'en'
-                      ? (translatedCatalog[String(selectedProduct.id || selectedProduct.path || selectedProduct.title)] || 'Translating product details...')
+                      ? translateCatalogText(selectedProduct.description, 'en')
                       : selectedProduct.description} />
                     : t.noDescription}
                 </div>
@@ -1017,7 +945,7 @@ export default function App() {
               <div className="contact-sheet">
                 <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
                 <h2>{t.contactTitle}</h2>
-                <p className="contact-product">{language === 'en' ? (translatedTitles[String(selectedProduct?.id || selectedProduct?.path || selectedProduct?.title)] || translateCatalogText(selectedProduct?.title, 'en')) : selectedProduct?.title}</p>
+                <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
                 <div className="contact-links">
                   <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
                   <a className="button button-secondary button-full" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>

@@ -7,6 +7,9 @@ const OUT = new URL('../public/catalog.json', import.meta.url);
 
 try {
   const data = await getCatalogProducts();
+  if (data.errors.length) {
+    throw new Error(`Zalo catalog sync incomplete (${data.errors.length} failed catalogs).`);
+  }
   const payload = {
     source: data.source,
     catalogName: data.catalogName,
@@ -19,7 +22,7 @@ try {
   await writeFile(OUT, JSON.stringify(payload), 'utf8');
   console.log(`catalog.json written: ${payload.total} products, ${payload.errors.length} catalog errors`);
 } catch (error) {
-  // Do not fail the deploy: keep any previously committed catalog.json and let the UI show fallback.
+  // Keep the last successful GitHub Pages deployment when Zalo is unavailable.
   console.error('catalog build failed:', error?.message || error);
-  process.exit(0);
+  process.exitCode = 1;
 }
