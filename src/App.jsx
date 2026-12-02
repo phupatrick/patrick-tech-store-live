@@ -461,6 +461,9 @@ function ProductCard({ product, language, onSave, onBuy, onViewDescription, onTi
 
 function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmitting, onSubmit, onBack }) {
   const [requestType, setRequestType] = useState('warranty');
+  const [channel, setChannel] = useState('Zalo');
+  const vi = t === copy.vi;
+  const profileChannel = channel === 'Zalo' || channel === 'Telegram';
   const displayedProduct = selectedProduct?.title || productTitle;
   const supportOnly = !displayedProduct;
   return (
@@ -491,11 +494,18 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
             {displayedProduct ? <p className="contact-product ticket-selected-product">{displayedProduct}</p> : null}
             <div className="ticket-form-section">
               <h2>{t.ticketContactSection}</h2>
+              <p>{vi ? 'Chọn kênh nhận phản hồi và điền tên hiển thị trên hồ sơ của bạn.' : 'Choose where to receive a reply and enter the name shown on your profile.'}</p>
               <div className="ticket-form-grid">
-                <label>{t.ticketName}<input name="client_name" required autoComplete="name" placeholder={t.ticketNamePlaceholder} /></label>
-                <label>{t.ticketContactType}<select name="contact_type" defaultValue="Telegram" required><option value="Zalo">Zalo</option><option value="Telegram">Telegram</option><option value="WhatsApp">WhatsApp</option><option value="Facebook">Facebook</option><option value="Gmail">Gmail</option><option value="Điện thoại">{t.language === 'English' ? 'Phone' : 'Điện thoại'}</option><option value="Khác">{t.language === 'English' ? 'Other' : 'Khác'}</option></select></label>
+                <label>{t.ticketContactType}<select name="contact_type" value={channel} onChange={(event) => setChannel(event.target.value)} required>
+                  {['Zalo', 'Telegram', 'WhatsApp', 'Facebook', 'Gmail', 'Điện thoại', 'Khác'].map((value) => (
+                    <option key={value} value={value}>{!vi && value === 'Điện thoại' ? 'Phone' : !vi && value === 'Khác' ? 'Other' : value}</option>
+                  ))}
+                </select></label>
+                <label>{profileChannel ? `${vi ? 'Tên hiển thị trên' : 'Display name on'} ${channel}` : t.ticketName}<input name="client_name" required autoComplete="nickname" placeholder="Minh Anh" /></label>
               </div>
-              <label>{t.ticketContactInfo}<input name="contact_info" required placeholder={t.ticketContactPlaceholder} /></label>
+              <label>{channel === 'Zalo' ? (vi ? 'Số điện thoại dùng Zalo' : 'Zalo phone number') : channel === 'Telegram' ? 'Username Telegram' : t.ticketContactInfo}
+                <input key={channel} name="contact_info" required type={channel === 'Zalo' ? 'tel' : 'text'} placeholder={channel === 'Zalo' ? '09xx xxx xxx' : channel === 'Telegram' ? '@minhanh' : t.ticketContactPlaceholder} />
+              </label>
             </div>
             {supportOnly ? <input type="hidden" name="request_type" value="warranty" /> : (
             <div className="ticket-form-section">
@@ -510,7 +520,8 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
               <div className="ticket-form-section">
                 <h2>{supportOnly ? t.supportDetails : t.ticketWarrantyDetails}</h2>
                 <label>{t.ticketServiceLabel}<input name="service_name" placeholder={displayedProduct || t.ticketServicePlaceholder} defaultValue={displayedProduct || ''} /></label>
-                <label>{t.ticketAccountLabel}<input name="account_info" placeholder={t.ticketAccountPlaceholder} /></label>
+                <label>{vi ? 'Các tài khoản cần hỗ trợ' : 'Accounts needing support'}<textarea name="account_info" rows={3} aria-describedby="ticket-accounts-help" placeholder={'minhanh@example.com\nanhthu@example.com'} /></label>
+                <small id="ticket-accounts-help">{vi ? 'Mỗi dòng ghi một email, tên đăng nhập hoặc mã đơn. Nếu lỗi khác nhau, ghi chú bên cạnh từng dòng. Vui lòng giữ kín mật khẩu và mã OTP.' : 'Enter one email, username or order ID per line. If the issues differ, add a note on each line. Keep passwords and one-time codes private.'}</small>
                 <div className="ticket-form-grid">
                   <label>{t.ticketPurchaseLabel}<input name="purchase_date" placeholder={t.ticketPurchasePlaceholder} /></label>
                   <label>{t.ticketWarrantyPeriodLabel}<input name="warranty_period" placeholder={t.ticketWarrantyPeriodPlaceholder} /></label>
