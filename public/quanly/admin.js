@@ -2,12 +2,16 @@ const auth = "https://bmeilrnajnsovxgizmfp.supabase.co/auth/v1";
 const apikey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJtZWlscm5ham5zb3Z4Z2l6bWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDc4NDcsImV4cCI6MjExMDY4Mzg0N30.1NtIoRQEbzOJfubx9BUdcPsvUMiiSOw0ss6XJOL1Hec";
 const api = 'https://telegram-ticket-system.vercel.app/api/store-admin';
 const el = id => document.getElementById(id);
-let token, section = 'products', records = [], current;
+let token, section = 'products', current;
 const labels = {products:'Sản phẩm', documents:'Tài liệu', tickets:'Ticket hỗ trợ'};
 const say = message => {el('status').textContent = message;};
 async function request(url, options) {
   const res = await fetch(url,{...options,signal:AbortSignal.timeout(12000)});
-  if (!res.ok) throw Error(res.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : 'Dịch vụ chưa sẵn sàng (HTTP '+res.status+').');
+  if (!res.ok) {
+    const error = Error(res.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : 'Dịch vụ chưa sẵn sàng (HTTP '+res.status+').');
+    error.status = res.status;
+    throw error;
+  }
   return res.json();
 }
 el('login').onsubmit = async event => {
@@ -21,24 +25,77 @@ el('login').onsubmit = async event => {
 el('logout').onclick=async()=>{const old=token;token=null;location.replace('/quanly/');fetch(auth+'/logout?scope=local',{method:'POST',headers:{apikey,Authorization:'Bearer '+old},keepalive:true}).catch(()=>{});};
 const headers=()=>({Authorization:'Bearer '+token,'Content-Type':'application/json'});
 let generation=0;
-async function load() {
-  const attempt=++generation;
-  el('editor').hidden=true;el('add').disabled=true;el('rows').replaceChildren();el('heading').textContent=labels[section];say('Đang tải…');
-  try {
-    let data;
-    if(section==='tickets') data=(await request(api+'?section=tickets',{headers:headers()})).map(t=>({...t,id:t.ticket_code,title:t.ticket_code+' · '+t.client_name,issue_description:t.details?.issue_description || ''}));
-    else {
-      const products=section==='products';
-      const [base,changes]=await Promise.all([request(products?'/catalog.json':'/library.json'),request(api,{headers:headers()})]);
-      const list=products?base.products:base.map(c=>({id:c.category,title:c.vi,description:c.viText}));
-      const map=new Map(list.map(x=>[String(x.id),x]));
-      for(const row of changes.filter(x=>x.section===section)) {if(row.removed)map.delete(row.id);else map.set(row.id,{...map.get(row.id),...row.content,id:row.id});}
-      data=[...map.values()];
+function renderRows(rows, editable) {
+  for (const row of rows) {
+    const li = document.createElement('li');
+    if (editable) {
+      const button = document.createElement('button');
+      button.textContent = row.title;
+      button.onclick = () => edit(row);
+      li.append(button);
+    } else {
+      li.textContent = row.title;
     }
-    if(attempt!==generation)return;records=data;
-    for(const row of records){const li=document.createElement('li'),btn=document.createElement('button');btn.textContent=row.title;btn.onclick=()=>edit(row);li.append(btn);el('rows').append(li);}
-    say(records.length+' mục');el('add').disabled=false;
-  } catch(error){if(attempt===generation)say('Không tải được dữ liệu. '+error.message);}
+    el('rows').append(li);
+  }
+}
+
+async function load() {
+  const attempt = ++generation;
+  const selectedSection = section;
+  el('editor').hidden = true;
+  el('add').disabled = true;
+  el('rows').replaceChildren();
+  el('heading').textContent = labels[selectedSection];
+  say('Đang tải…');
+
+  try {
+    let rows;
+    if (selectedSection === 'tickets') {
+      const tickets = await request(api+'?section=tickets',{headers:headers()});
+      rows = tickets.map(ticket => ({
+        ...ticket,
+        id: ticket.ticket_code,
+        title: ticket.ticket_code + ' · ' + ticket.client_name,
+        issue_description: ticket.details?.issue_description || ''
+      }));
+    } else {
+      const products = selectedSection === 'products';
+      const [base, changes] = await Promise.all([
+        request(products ? '/catalog.json' : '/library.json'),
+        request(api,{headers:headers()})
+      ]);
+      const items = products ? base.products : base.map(course => ({
+        id: course.category, title: course.vi, description: course.viText
+      }));
+      const byId = new Map(items.map(item => [String(item.id), item]));
+      for (const row of changes) {
+        if (row.section !== selectedSection) continue;
+        if (row.removed) byId.delete(row.id);
+        else byId.set(row.id, {...byId.get(row.id), ...row.content, id: row.id});
+      }
+      rows = [...byId.values()];
+    }
+
+    if (attempt !== generation) return;
+    renderRows(rows, true);
+    say(rows.length+' mục');
+    el('add').disabled = false;
+  } catch (error) {
+    if (attempt !== generation) return;
+    if (selectedSection === 'documents' && error.status === 402) {
+      try {
+        const published = await request('/library.json');
+        if (attempt !== generation) return;
+        renderRows(published.map(course => ({ title: course.vi })), false);
+        say('Đang xem học liệu từ bản phát hành gần nhất. Dịch vụ lưu trên máy chủ đang tạm ngưng.');
+      } catch {
+        if (attempt === generation) say('Không tải được bản học liệu dự phòng.');
+      }
+      return;
+    }
+    say('Không tải được dữ liệu. '+error.message);
+  }
 }
 document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{section=b.dataset.section;load();});
 function edit(row={}) {
