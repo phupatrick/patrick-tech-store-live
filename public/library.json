@@ -1,0 +1,172 @@
+[
+  {
+    "category": "IELTS",
+    "vi": "IELTS Writing Band 7-8",
+    "en": "IELTS Writing Band 7-8",
+    "viText": "Phát triển ý, lập luận và diễn đạt cho Task 1 và Task 2.",
+    "enText": "Build ideas, arguments, and language for Task 1 and Task 2.",
+    "viLessons": [
+      "Phân tích đề và lập dàn ý",
+      "Cấu trúc đoạn văn",
+      "Tự kiểm tra theo tiêu chí chấm"
+    ],
+    "enLessons": [
+      "Analyze prompts and plan",
+      "Build strong paragraphs",
+      "Self-check with scoring criteria"
+    ]
+  },
+  {
+    "category": "TOEIC",
+    "vi": "TOEIC Prep 300-600",
+    "en": "TOEIC Prep 300-600",
+    "viText": "Từ vựng, ngữ pháp và chiến thuật theo từng Part.",
+    "enText": "Vocabulary, grammar, and strategy organized by Part.",
+    "viLessons": [
+      "Từ vựng công việc",
+      "Nghe bắt từ khóa",
+      "Đọc nhanh và loại đáp án nhiễu"
+    ],
+    "enLessons": [
+      "Workplace vocabulary",
+      "Listen for keywords",
+      "Read faster and remove distractors"
+    ]
+  },
+  {
+    "category": "English",
+    "vi": "Collocations A1-C2",
+    "en": "Collocations A1-C2",
+    "viText": "Học cụm từ theo cấp độ để nói và viết tự nhiên hơn.",
+    "enText": "Level-based collocations for natural speaking and writing.",
+    "viLessons": [
+      "Nền tảng A1-A2",
+      "Mở rộng B1-B2",
+      "Tinh chỉnh C1-C2"
+    ],
+    "enLessons": [
+      "A1-A2 foundations",
+      "B1-B2 expansion",
+      "C1-C2 precision"
+    ]
+  },
+  {
+    "category": "VSTEP",
+    "vi": "VSTEP theo 4 kỹ năng",
+    "en": "VSTEP Across Four Skills",
+    "viText": "Luyện nghe, nói, đọc, viết theo mục tiêu B1-C1.",
+    "enText": "Practice four skills for B1-C1 goals.",
+    "viLessons": [
+      "Xác định mục tiêu điểm",
+      "Luyện theo dạng bài",
+      "Mô phỏng ngày thi"
+    ],
+    "enLessons": [
+      "Set a score target",
+      "Practice by task type",
+      "Simulate test day"
+    ]
+  },
+  {
+    "category": "Chinese",
+    "vi": "HSK 1-6 theo lộ trình",
+    "en": "HSK 1-6 Learning Path",
+    "viText": "Phát âm, từ vựng, đọc hiểu và viết theo từng cấp HSK.",
+    "enText": "Pronunciation, vocabulary, reading, and writing by HSK level.",
+    "viLessons": [
+      "Thanh điệu và phát âm",
+      "Từ vựng theo chủ đề",
+      "Đọc hiểu và viết câu"
+    ],
+    "enLessons": [
+      "Tones and pronunciation",
+      "Topic vocabulary",
+      "Reading and sentence writing"
+    ]
+  },
+  {
+    "category": "Chinese writing",
+    "vi": "Luyện viết HSK",
+    "en": "HSK Handwriting Practice",
+    "viText": "Rèn nét chữ, thứ tự nét và ghi nhớ từ vựng theo từng cấp độ.",
+    "enText": "Build character form, stroke order, and vocabulary retention by level.",
+    "viLessons": [
+      "Nét cơ bản và thứ tự nét",
+      "Chép từ theo chủ đề",
+      "Tự kiểm tra độ chính xác"
+    ],
+    "enLessons": [
+      "Core strokes and stroke order",
+      "Copy topic vocabulary",
+      "Self-check for accuracy"
+    ]
+  },
+  {
+    "category": "Korean",
+    "vi": "TOPIK và tiếng Hàn tổng hợp",
+    "en": "TOPIK and Practical Korean",
+    "viText": "Ngữ âm, ngữ pháp và từ vựng cho học tập, công việc.",
+    "enText": "Pronunciation, grammar, and vocabulary for study and work.",
+    "viLessons": [
+      "Đọc Hangul",
+      "Mẫu câu giao tiếp",
+      "Chiến thuật TOPIK"
+    ],
+    "enLessons": [
+      "Read Hangul",
+      "Conversation patterns",
+      "TOPIK strategy"
+    ]
+  },
+  {
+    "category": "Work skills",
+    "vi": "Excel cơ bản và MOS",
+    "en": "Excel Foundations and MOS",
+    "viText": "Bảng tính, hàm và quy trình công việc văn phòng.",
+    "enText": "Spreadsheets, functions, and office workflows.",
+    "viLessons": [
+      "Cấu trúc bảng tính",
+      "Hàm và dữ liệu",
+      "Bài tập mô phỏng công việc"
+    ],
+    "enLessons": [
+      "Spreadsheet structure",
+      "Functions and data",
+      "Work-simulation exercises"
+    ]
+  },
+  {
+    "category": "Career",
+    "vi": "Logistics, SAP và xuất nhập khẩu",
+    "en": "Logistics, SAP, and Import-Export",
+    "viText": "Từ vựng nghiệp vụ, chứng từ và quy trình vận hành.",
+    "enText": "Professional vocabulary, documentation, and operations.",
+    "viLessons": [
+      "Chuỗi cung ứng",
+      "Bộ chứng từ",
+      "Luồng xử lý SAP"
+    ],
+    "enLessons": [
+      "Supply chains",
+      "Documentation",
+      "SAP process flows"
+    ]
+  },
+  {
+    "category": "E-commerce",
+    "vi": "Thương mại điện tử toàn cầu",
+    "en": "Global E-commerce Foundations",
+    "viText": "Xây nền tảng vận hành cửa hàng xuyên biên giới từ sản phẩm đến chăm sóc khách hàng.",
+    "enText": "Build a cross-border store workflow from product selection to customer care.",
+    "viLessons": [
+      "Chọn thị trường và sản phẩm",
+      "Thiết lập quy trình đơn hàng",
+      "Đo lường và cải thiện"
+    ],
+    "enLessons": [
+      "Choose markets and products",
+      "Set up order operations",
+      "Measure and improve"
+    ]
+  }
+]
