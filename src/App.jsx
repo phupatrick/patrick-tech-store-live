@@ -37,7 +37,6 @@ const copy = {
   vi: {
     language: 'English',
     visitSite: 'Sang patricktechmedia.com',
-    login: 'Đăng nhập',
     heroTitle: 'Mua công cụ đúng.',
     heroAccent: 'Làm việc nhanh hơn.',
     heroText: 'Kho sản phẩm số đã xác thực, có sẵn link hỗ trợ qua Zalo và Telegram khi bạn cần mua nhanh.',
@@ -139,7 +138,6 @@ const copy = {
   en: {
     language: 'Tiếng Việt',
     visitSite: 'Go to patricktechmedia.com',
-    login: 'Login',
     heroTitle: 'Buy better tools.',
     heroAccent: 'Work faster.',
     heroText: 'A verified catalog of digital products with quick Zalo and Telegram contact when you want to buy fast.',
@@ -772,7 +770,6 @@ export default function App() {
           <div className="nav-actions">
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
             <button className="course-header-button" onClick={() => selectPage('courses')}>{language === 'vi' ? 'Tài liệu' : 'Resources'}</button>
-            <a className="login-button" href={language === 'vi' ? 'https://patricktechmedia.com/vi/login' : 'https://patricktechmedia.com/en/login'} target="_blank" rel="noreferrer">{t.login}</a>
             <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             <button className="language-button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}>{t.language}</button>
             
