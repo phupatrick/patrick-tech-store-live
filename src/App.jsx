@@ -772,7 +772,7 @@ export default function App() {
           <Logo />
           <div className="nav-actions">
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
-            <button className="course-header-button" onClick={() => selectPage('courses')}>{language === 'vi' ? 'Khóa học' : 'Courses'}</button>
+            <button className="course-header-button" onClick={() => selectPage('courses')}>{language === 'vi' ? 'Tài liệu' : 'Resources'}</button>
             <a className="login-button" href={language === 'vi' ? 'https://patricktechmedia.com/vi/login' : 'https://patricktechmedia.com/en/login'} target="_blank" rel="noreferrer">{t.login}</a>
             <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             <button className="language-button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}>{t.language}</button>
