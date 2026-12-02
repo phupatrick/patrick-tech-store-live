@@ -510,7 +510,7 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
                     <label>{t.ticketIssueLabel}<textarea name="account_issue" required rows={3} placeholder={t.ticketIssuePlaceholder} /></label>
                   </fieldset>
                 ))}
-                <button className="button button-text" type="button" onClick={() => setAccountRows(rows => [...rows, rows.at(-1) + 1])}>+ {vi ? 'Thêm tài khoản' : 'Add account'}</button>
+                <button className="button button-text ticket-add-account" type="button" onClick={() => setAccountRows(rows => [...rows, rows.at(-1) + 1])}>+ {vi ? 'Thêm tài khoản' : 'Add account'}</button>
               </div>
             ) : (
               <div className="ticket-form-section">
