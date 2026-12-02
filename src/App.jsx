@@ -108,6 +108,8 @@ const copy = {
     contactTitle: 'Chọn cách liên hệ để mua sản phẩm',
     zalo: 'Zalo 0933684560',
     telegram: 'Telegram @Patrick_Tech_Fullapp',
+    supportDetails: '2. Chi tiết yêu cầu',
+    supportWarranty: 'Hỗ trợ / Bảo hành',
     ticket: 'Gửi Ticket Hỗ Trợ / Đặt Hàng',
     ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Gửi yêu cầu trực tiếp',
@@ -210,6 +212,8 @@ const copy = {
     contactTitle: 'Choose a contact method to buy this product',
     zalo: 'Zalo 0933684560',
     telegram: 'Telegram @Patrick_Tech_Fullapp',
+    supportDetails: '2. Request details',
+    supportWarranty: 'Support / Warranty',
     ticket: 'Submit Ticket / Support',
     ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Send a request directly',
@@ -458,11 +462,12 @@ function ProductCard({ product, language, onSave, onBuy, onViewDescription, onTi
 function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmitting, onSubmit, onBack }) {
   const [requestType, setRequestType] = useState('warranty');
   const displayedProduct = selectedProduct?.title || productTitle;
+  const supportOnly = !displayedProduct;
   return (
     <section className="ticket-page">
       <div className="ticket-page-intro">
         <p className="section-kicker">Patrick Tech Support</p>
-        <h1>{t.ticketTitle}</h1>
+        <h1>{supportOnly ? t.supportWarranty : t.ticketTitle}</h1>
         <p>{t.ticketIntro}</p>
         <div className="ticket-contact-strip">
           <strong>{t.ticketContactTitle}</strong>
@@ -492,6 +497,7 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
               </div>
               <label>{t.ticketContactInfo}<input name="contact_info" required placeholder={t.ticketContactPlaceholder} /></label>
             </div>
+            {supportOnly ? <input type="hidden" name="request_type" value="warranty" /> : (
             <div className="ticket-form-section">
               <h2>{t.ticketTypeSection}</h2>
               <div className="ticket-choice-grid">
@@ -499,9 +505,10 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
                 <label className={requestType === 'new_task' ? 'ticket-choice is-selected' : 'ticket-choice'}><input type="radio" name="request_type" value="new_task" checked={requestType === 'new_task'} onChange={() => setRequestType('new_task')} />{t.ticketNewTask}</label>
               </div>
             </div>
-            {requestType === 'warranty' ? (
+            )}
+            {supportOnly || requestType === 'warranty' ? (
               <div className="ticket-form-section">
-                <h2>{t.ticketWarrantyDetails}</h2>
+                <h2>{supportOnly ? t.supportDetails : t.ticketWarrantyDetails}</h2>
                 <label>{t.ticketServiceLabel}<input name="service_name" placeholder={displayedProduct || t.ticketServicePlaceholder} defaultValue={displayedProduct || ''} /></label>
                 <label>{t.ticketAccountLabel}<input name="account_info" placeholder={t.ticketAccountPlaceholder} /></label>
                 <div className="ticket-form-grid">
@@ -767,7 +774,7 @@ export default function App() {
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
             <button className="course-header-button" onClick={() => selectPage('courses')}>{language === 'vi' ? 'Khóa học' : 'Courses'}</button>
             <a className="login-button" href={language === 'vi' ? 'https://patricktechmedia.com/vi/login' : 'https://patricktechmedia.com/en/login'} target="_blank" rel="noreferrer">{t.login}</a>
-            <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.ticket}</button>
+            <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             <button className="language-button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}>{t.language}</button>
             
           </div>
