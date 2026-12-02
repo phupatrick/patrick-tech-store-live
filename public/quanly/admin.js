@@ -43,9 +43,10 @@ async function load() {
 document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{section=b.dataset.section;load();});
 function edit(row={}) {
   current=row;const area=el('fields');area.replaceChildren();el('remove').hidden=!row.id;
-  const fields=section==='tickets'?[['client_name','Tên khách'],['contact_info','Thông tin liên hệ'],['issue_description','Nội dung'],['status','Trạng thái']]:[['title','Tên'],['description','Nội dung'],...(section==='products'?[['priceText','Giá hiển thị']]:[])];
+  const fields=section==='tickets'?[['client_name','Tên khách'],['contact_info','Thông tin liên hệ'],['issue_description','Nội dung'],['status','Trạng thái']]:[['title','Tên'],['description','Nội dung'],...(section==='products'?[['price','Giá (VND, nhập 0 nếu cần liên hệ)']]:[])];
   for(const [key,title] of fields){const label=document.createElement('label');label.textContent=title;const field=document.createElement(key==='status'?'select':['description','issue_description'].includes(key)?'textarea':'input');if(key==='status'){for(const [v,t] of Object.entries({PENDING:'Chờ tiếp nhận',IN_PROGRESS:'Đang xử lý',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy'}))field.add(new Option(t,v));field.disabled=!row.id;}
-    field.name=key;field.required=['title','client_name','contact_info'].includes(key);field.value=row[key]??(key==='status'?'PENDING':'');label.append(field);area.append(label);}
+    if(key==='price'){field.type='number';field.min='0';field.step='1';}
+    field.name=key;field.required=['title','client_name','contact_info','price'].includes(key);field.value=row[key]??(key==='status'?'PENDING':'');label.append(field);area.append(label);}
   el('editor').hidden=false;area.querySelector('input')?.focus();
 }
 el('add').onclick=()=>edit();el('cancel').onclick=()=>{el('editor').hidden=true;};
@@ -55,6 +56,7 @@ async function save(action){
   if(action==='remove'&&!confirm('Xóa '+current.title+'?'))return;
   saving=true;
   try{const content=Object.fromEntries(new FormData(el('editor')));if(section==='tickets'&&!content.status)content.status='PENDING';
+    if(section==='products')content.price=Number(content.price);
     await request(api,{method:'POST',headers:headers(),body:JSON.stringify({section,id:current.id || (section==='tickets'?'new':crypto.randomUUID()),action,content})});await load();
   }catch(error){say(error.message);}finally{saving=false;}
 }
