@@ -440,6 +440,7 @@ function ProductCard({ product, language, onSave, onBuy, onViewDescription, onTi
 function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmitting, onSubmit, onBack }) {
   const [requestType, setRequestType] = useState('warranty');
   const [channel, setChannel] = useState('Zalo');
+  const [accountRows, setAccountRows] = useState([0]);
   const vi = t === copy.vi;
   const profileChannel = channel === 'Zalo' || channel === 'Telegram';
   const displayedProduct = selectedProduct?.title || productTitle;
@@ -497,14 +498,21 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
             {supportOnly || requestType === 'warranty' ? (
               <div className="ticket-form-section">
                 <h2>{supportOnly ? t.supportDetails : t.ticketWarrantyDetails}</h2>
-                <label>{t.ticketServiceLabel}<input name="service_name" placeholder={displayedProduct || t.ticketServicePlaceholder} defaultValue={displayedProduct || ''} /></label>
-                <label>{vi ? 'Các tài khoản cần hỗ trợ' : 'Accounts needing support'}<textarea name="account_info" rows={3} aria-describedby="ticket-accounts-help" placeholder={'minhanh@example.com\nanhthu@example.com'} /></label>
-                <small id="ticket-accounts-help">{vi ? 'Mỗi dòng ghi một email, tên đăng nhập hoặc mã đơn. Nếu lỗi khác nhau, ghi chú bên cạnh từng dòng. Vui lòng giữ kín mật khẩu và mã OTP.' : 'Enter one email, username or order ID per line. If the issues differ, add a note on each line. Keep passwords and one-time codes private.'}</small>
-                <div className="ticket-form-grid">
-                  <label>{t.ticketPurchaseLabel}<input name="purchase_date" placeholder={t.ticketPurchasePlaceholder} /></label>
-                  <label>{t.ticketWarrantyPeriodLabel}<input name="warranty_period" placeholder={t.ticketWarrantyPeriodPlaceholder} /></label>
-                </div>
-                <label>{t.ticketIssueLabel}<textarea name="issue_description" required placeholder={t.ticketIssuePlaceholder} /></label>
+                <p>{vi ? 'Điền riêng từng tài khoản. Nếu chưa rõ ngày mua hoặc hạn bảo hành, bạn có thể để trống. Vui lòng giữ kín mật khẩu và mã OTP.' : 'Fill in a separate section for each account. Leave the purchase date or warranty blank if unknown. Keep passwords and one-time codes private.'}</p>
+                {accountRows.map((id, index) => (
+                  <fieldset className="ticket-account" key={id}>
+                    <legend>{vi ? 'Tài khoản' : 'Account'} {index + 1}</legend>
+                    {accountRows.length > 1 && <button className="button button-text" type="button" onClick={() => setAccountRows(rows => rows.filter(row => row !== id))}>{vi ? 'Xóa tài khoản' : 'Remove account'} {index + 1}</button>}
+                    <label>{t.ticketServiceLabel}<input name="account_service" required placeholder={t.ticketServicePlaceholder} defaultValue={id === 0 ? displayedProduct : ''} /></label>
+                    <label>{vi ? 'Email, tên đăng nhập hoặc mã đơn' : 'Email, username or order ID'}<input name="account_identifier" placeholder="minhanh@example.com" /></label>
+                    <div className="ticket-form-grid">
+                      <label>{t.ticketPurchaseLabel}<input name="account_purchase" placeholder={t.ticketPurchasePlaceholder} /></label>
+                      <label>{t.ticketWarrantyPeriodLabel}<input name="account_warranty" placeholder={t.ticketWarrantyPeriodPlaceholder} /></label>
+                    </div>
+                    <label>{t.ticketIssueLabel}<textarea name="account_issue" required rows={3} placeholder={t.ticketIssuePlaceholder} /></label>
+                  </fieldset>
+                ))}
+                <button className="button button-text" type="button" onClick={() => setAccountRows(rows => [...rows, rows.at(-1) + 1])}>+ {vi ? 'Thêm tài khoản' : 'Add account'}</button>
               </div>
             ) : (
               <div className="ticket-form-section">
@@ -642,6 +650,28 @@ export default function App() {
     event.preventDefault();
     setTicketSubmitting(true);
     const form = new FormData(event.currentTarget);
+    const accountFields = Object.fromEntries([
+      ['service_name', 'account_service'],
+      ['account_info', 'account_identifier'],
+      ['purchase_date', 'account_purchase'],
+      ['warranty_period', 'account_warranty'],
+      ['issue_description', 'account_issue'],
+    ].map(([field, input]) => {
+      const values = form.getAll(input);
+      form.delete(input);
+      return [field, values];
+    }));
+    const accounts = accountFields.service_name.map((_, index) =>
+      Object.fromEntries(Object.entries(accountFields).map(([field, values]) => [field, String(values[index] ?? '').trim()]))
+    );
+    const firstAccount = accounts[0];
+    const accountSummary = accounts.length > 1 ? accounts.map((account, index) => [
+      `Tài khoản ${index + 1} · ${account.service_name}`,
+      account.account_info && `Mã tài khoản/đơn: ${account.account_info}`,
+      account.purchase_date && `Ngày mua: ${account.purchase_date}`,
+      account.warranty_period && `Hạn bảo hành: ${account.warranty_period}`,
+      account.issue_description,
+    ].filter(Boolean).join('\n')).join('\n\n') : firstAccount?.issue_description;
     const productTitle = selectedProduct
       ? (language === 'en' ? translateCatalogText(selectedProduct.title, 'en') : selectedProduct.title)
       : ticketProductTitle;
@@ -651,7 +681,8 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...Object.fromEntries(form.entries()),
-          service_name: form.get('service_name') || form.get('service_name_new') || productTitle,
+          ...(firstAccount && { ...firstAccount, issue_description: accountSummary, accounts }),
+          service_name: firstAccount?.service_name || form.get('service_name_new') || productTitle,
           product: productTitle,
           source: 'patricktechmedia.store',
         }),
