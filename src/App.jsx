@@ -20,18 +20,7 @@ const categories = {
 };
 
 import baseCourses from '../public/library.json';
-const courseStudy = {
-  IELTS: { vi: ['Lập kế hoạch trước khi viết', 'Đọc đề, xác định yêu cầu và chia ý thành mở bài, hai đoạn thân bài, kết luận.', 'Bài tập: lập dàn ý 10 phút cho một chủ đề giáo dục quen thuộc.'], en: ['Plan before writing', 'Read the prompt, identify its requirement, and group ideas into an introduction, two body paragraphs, and a conclusion.', 'Practice: make a ten-minute plan for a familiar education topic.'] },
-  TOEIC: { vi: ['Dự đoán loại thông tin cần nghe', 'Trước khi nghe, nhận diện câu hỏi đang hỏi người, nơi chốn, thời gian, lý do hay hành động.', 'Bài tập: viết năm câu hỏi công việc và ghi loại câu trả lời cần tìm.'], en: ['Predict the answer type', 'Before listening, identify whether the question asks about a person, place, time, reason, or action.', 'Practice: write five workplace questions and label the needed answer type.'] },
-  English: { vi: ['Học theo cụm từ có ngữ cảnh', 'Ghi nhớ make a decision như một cụm hoàn chỉnh thay vì tách từng từ đơn lẻ.', 'Bài tập: viết ba câu và đổi thì một lần với mỗi cụm từ mới.'], en: ['Learn phrases in context', 'Record make a decision as one complete phrase instead of learning its words separately.', 'Practice: write three sentences and change the tense once for each new phrase.'] },
-  VSTEP: { vi: ['Luyện đúng dạng bài', 'Xác định mục tiêu điểm trước, sau đó dành thời gian cố định cho từng kỹ năng.', 'Bài tập: chọn một dạng nghe hoặc đọc, làm trong thời gian quy định và ghi lỗi.'], en: ['Practice the right task type', 'Set a score target first, then assign fixed time to each skill.', 'Practice: choose one listening or reading task, work under time, and record errors.'] },
-  Chinese: { vi: ['Xây nền phát âm', 'Tách thanh mẫu, vận mẫu và thanh điệu khi học từ mới; sau đó đặt vào câu ngắn.', 'Bài tập: đánh dấu thanh điệu của mười từ theo chủ đề và đọc thành tiếng.'], en: ['Build a pronunciation base', 'Separate initials, finals, and tones for each new word, then place it in a short sentence.', 'Practice: mark tones for ten topic words and read them aloud.'] },
-  'Chinese writing': { vi: ['Viết để nhớ từ', 'Luyện từng ký tự với thứ tự nét ổn định, đọc nghĩa rồi đặt từ vào một câu ngắn trước khi chuyển sang từ tiếp theo.', 'Bài tập: chọn năm từ mới, viết mỗi từ ba lần, sau đó viết một câu cho từng từ.'], en: ['Write to retain vocabulary', 'Practise each character with a consistent stroke order, say its meaning, then use the word in a short sentence before moving on.', 'Practice: choose five new words, write each three times, then write one sentence for each word.'] },
-  Korean: { vi: ['Đọc Hangul theo cụm âm', 'Ghép phụ âm và nguyên âm thành âm tiết trước khi cố đọc cả từ.', 'Bài tập: đọc năm mẫu câu ngắn và gạch chân đuôi câu.'], en: ['Read Hangul by syllable blocks', 'Combine consonants and vowels into syllables before attempting a whole word.', 'Practice: read five short sentence patterns and underline their endings.'] },
-  'Work skills': { vi: ['Làm sạch dữ liệu trước khi tính', 'Đặt tiêu đề cột rõ ràng, kiểm tra định dạng số và dùng một công thức cho một mục đích.', 'Bài tập: tạo bảng chi tiêu, dùng SUM và kiểm tra kết quả bằng phép tính tay.'], en: ['Clean data before calculating', 'Use clear column headers, check number formats, and give each formula one purpose.', 'Practice: create an expense sheet, use SUM, and verify the result by hand.'] },
-  Career: { vi: ['Theo dõi chứng từ theo luồng', 'Gắn mỗi chứng từ với một bước trong chuỗi cung ứng để tránh xử lý thiếu hoặc trùng.', 'Bài tập: vẽ luồng từ báo giá đến giao hàng và ghi chứng từ tại từng bước.'], en: ['Track documents through the flow', 'Connect each document to one supply-chain step to prevent missing or duplicate work.', 'Practice: map the flow from quotation to delivery and name the document at each step.'] },
-  'E-commerce': { vi: ['Bắt đầu từ một quy trình rõ ràng', 'Xác định khách hàng mục tiêu, giá trị sản phẩm, phương thức giao hàng và câu trả lời hỗ trợ trước khi mở bán.', 'Bài tập: lập một trang kế hoạch gồm khách hàng, sản phẩm, giá, giao hàng và ba câu hỏi thường gặp.'], en: ['Start with a clear operating flow', 'Define the target customer, product value, delivery method, and support responses before opening sales.', 'Practice: draft a one-page plan with the customer, product, price, delivery, and three common questions.'] },
-};
+import { ResourceLibrary } from './ResourceLibrary.jsx';
 
 const copy = {
   vi: {
@@ -528,20 +517,6 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
   );
 }
 
-function CourseLibrary({ language, courses }) {
-  const [category, setCategory] = useState('All');
-  const categories = ['All', ...new Set(courses.map((course) => course.category))];
-  const filtered = category === 'All' ? courses : courses.filter((course) => course.category === category);
-  const vi = language === 'vi';
-  return <section className="content-section courses-section" id="courses">
-    <div className="section-heading"><div><p className="section-kicker">Patrick Tech Co.</p><h2>{vi ? 'Thư viện khóa học' : 'Course library'}</h2></div></div>
-    <p className="courses-lead">{vi ? 'Bài học được chuẩn hóa để học trực tiếp bằng văn bản và học liệu Patrick Tech. Không có nguồn ngoài trong khu vực khóa học.' : 'Lessons are standardized for direct study with Patrick Tech text and learning media. No external sources appear in the course area.'}</p>
-    <div className="course-filter-row">{categories.map((item) => <button key={item} className={category === item ? 'is-active' : ''} onClick={() => setCategory(item)}>{item === 'All' ? (vi ? 'Tất cả' : 'All') : item}</button>)}</div>
-    <div className="course-grid">{filtered.map((course) => <article className="course-card" key={course.category}>
-      <div className="course-card-header"><span>{course.category}</span><b>PT</b></div><div className="course-card-body"><h3>{course[language]}</h3><p>{course[`${language}Text`]}</p><details><summary>{vi ? 'Mở bài học' : 'Open lesson'}</summary><div className="course-lesson"><p className="course-lesson-title">{(courseStudy[course.category]?.[language] || [course[language],course[language+'Text'],''])[0]}</p><p>{(courseStudy[course.category]?.[language] || [course[language],course[language+'Text'],''])[1]}</p><p><strong>{vi ? 'Thực hành:' : 'Practice:'}</strong> {(courseStudy[course.category]?.[language] || [course[language],course[language+'Text'],''])[2].replace(/^(Bài tập:|Practice:)\s*/, '')}</p></div><ol>{course[`${language}Lessons`].map((lesson) => <li key={lesson}>{lesson}</li>)}</ol><div className="course-status"><strong>{vi ? 'Học liệu Patrick Tech' : 'Patrick Tech learning media'}</strong><span>{vi ? 'Bài học văn bản do Patrick Tech biên soạn. Hình ảnh và âm thanh gốc sẽ được nhập sau khi có quyền sao chép hợp lệ.' : 'Text lesson authored by Patrick Tech. Original images and audio will be imported after lawful copy access is available.'}</span></div></details></div>
-    </article>)}</div>
-  </section>;
-}
 
 const normalizeSearch = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
 
@@ -582,7 +557,7 @@ export default function App() {
     : activePage === 'buyer'
       ? { title: t.buyerNoteTitle, text: t.buyerNoteText }
       : activePage === 'courses'
-        ? { title: language === 'vi' ? 'Khóa học Patrick Tech' : 'Patrick Tech courses', text: language === 'vi' ? 'Học trực tiếp trong trang với nội dung đã được Patrick Tech chuẩn hóa.' : 'Study directly on the page with Patrick Tech-standardized content.' }
+        ? { title: language === 'vi' ? 'Thư viện tài liệu' : 'Resource library', text: language === 'vi' ? 'Học liệu song ngữ và hướng dẫn sử dụng dịch vụ Patrick Tech.' : 'Bilingual study materials and guides to Patrick Tech services.' }
       : { title: t.storeNoteTitle, text: t.storeNoteText };
 
   const filteredProducts = useMemo(
@@ -868,7 +843,7 @@ export default function App() {
           </section>
         ) : null}
 
-        {activePage === 'courses' ? <CourseLibrary language={language} courses={library} /> : null}
+        {activePage === 'courses' ? <ResourceLibrary language={language} courses={library} /> : null}
 
         {activePage === 'seller' ? (
           <section className="seller-section" id="services">
