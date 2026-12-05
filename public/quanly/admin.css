@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  scrollbar-gutter: stable;
   --ink: #102b23;
   --muted: #50655c;
   --green: #174e40;
@@ -12,6 +13,8 @@
   color: var(--ink);
   background: var(--canvas);
 }
+
+:root:has(#dialog[open]) { overflow: hidden; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -100,6 +103,11 @@ textarea { min-height: 110px; resize: vertical; }
 .pagination p { margin: 0; padding-inline: 4px; color: var(--muted); font-size: .86rem; }
 .empty { padding-block: 16px; text-align: center; }
 
+:root:has(#dialog:modal) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 dialog {
   width: min(570px, calc(100% - 28px));
   max-height: calc(100dvh - 28px);
@@ -112,7 +120,7 @@ dialog {
 }
 dialog::backdrop { background: #102b2377; }
 #editor { display: flex; flex-direction: column; max-height: calc(100dvh - 30px); }
-.editor-body { min-height: 0; overflow: auto; padding: clamp(16px, 4vw, 26px); }
+.editor-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(16px, 4vw, 26px); }
 #fields { display: grid; gap: 12px; margin-top: 16px; }
 #editor-status { margin: 0; padding: 9px clamp(16px, 4vw, 26px); background: #fff3d9; }
 .dialog-actions { padding: 12px clamp(16px, 4vw, 26px); border-top: 1px solid var(--line); }
