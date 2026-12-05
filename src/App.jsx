@@ -7,12 +7,6 @@ const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
 const TICKET_LINK = import.meta.env.VITE_TICKET_URL || 'https://telegram-ticket-system.vercel.app/';
 
 
-const initialRequests = [
-  { initials: 'AN', title: 'Tìm tài khoản Adobe Creative Cloud', detail: 'Ưu tiên gói 1 năm, có hướng dẫn kích hoạt.', budget: 'Dưới 900.000đ', time: '12 phút trước' },
-  { initials: 'MT', title: 'Cần source code shop React', detail: 'Có quản lý đơn hàng, giao diện mobile tốt.', budget: '1 - 3 triệu', time: '1 giờ trước' },
-  { initials: 'DN', title: 'Tìm tool quản lý social media', detail: 'Cần dùng được nhiều tài khoản, hỗ trợ Windows.', budget: 'Trao đổi', time: '2 giờ trước' },
-];
-
 const hashtags = ['#chatgpt', '#youtubepremium', '#canva', '#duolingo', '#adobe', '#capcut', '#notion', '#grok', '#office365', '#spotify', '#netflix', '#figma'];
 const categories = {
   vi: ['Tài khoản Premium', 'API Key & AI', 'Mạng xã hội', 'Code, Tool & Phần mềm'],
@@ -29,46 +23,21 @@ const copy = {
     heroTitle: 'Mua công cụ đúng.',
     heroAccent: 'Làm việc nhanh hơn.',
     heroText: 'Kho sản phẩm số đã xác thực, có sẵn link hỗ trợ qua Zalo và Telegram khi bạn cần mua nhanh.',
-    sell: 'Trang người bán',
-    wanted: 'Trang người mua',
-    sampleProducts: 'Sản phẩm mẫu của Patrick Tech',
-    games: 'Game',
     search: 'Tìm voucher giảm giá, tài khoản hoặc phần mềm số...',
     find: 'Tìm kiếm',
     categories: 'Danh mục',
     featured: 'Sản phẩm của Patrick Tech',
-    patrickProducts: 'Sản phẩm của Patrick Tech',
     viewAll: 'Xem tất cả',
-    services: 'Người bán',
-    servicesTitle: 'Dành cho người đăng bán sản phẩm số.',
-    servicesText: 'Đăng sản phẩm, được kiểm duyệt trước khi hiển thị và áp dụng phí nền tảng rõ ràng.',
-    request: 'Người mua',
-    requestTitle: 'Đăng nhu cầu như một bài trạng thái.',
     fee: 'Phí nền tảng',
     verified: 'Đã xác thực',
     digital: 'Tài nguyên số',
     delivery: 'Giao online',
-    feeText: '1% giá trị đơn hàng, tối thiểu 0.50 USD.',
     close: 'Đóng',
-    listing: 'Đăng sản phẩm',
-    productName: 'Tên sản phẩm',
-    productPlaceholder: 'Ví dụ: Key Windows 11 Pro',
-    price: 'Giá bán (VND)',
-    submit: 'Gửi bài đăng',
-    requested: 'Tìm sản phẩm',
-    requestIntro: 'Cho cộng đồng biết chính xác bạn đang cần gì.',
-    requestName: 'Sản phẩm bạn muốn tìm',
-    detail: 'Mô tả chi tiết',
-    budget: 'Ngân sách',
-    postRequest: 'Đăng nhu cầu',
-    created: 'Đây là biểu mẫu xem thử. Bạn có thể liên hệ qua Zalo để đăng bán.',
-    requestCreated: 'Bản xem thử chỉ hiển thị trong phiên này. Liên hệ qua Zalo để gửi yêu cầu.',
     noResult: 'Sản phẩm không có sẵn trong kho, vui lòng liên hệ admin để đặt hàng.',
     loadingProducts: 'Đang tải sản phẩm, quý khách vui lòng đợi!',
     catalogError: 'Chưa tải được danh mục mới nhất. Vui lòng tải lại trang hoặc liên hệ qua Zalo.',
     footer: 'Nơi giao dịch tài nguyên số gọn gàng, minh bạch.',
     saved: 'sản phẩm đã lưu',
-    requestNow: 'Vừa xong',
     buyNow: 'Mua ngay',
     viewDescription: '\u004d\u00f4 t\u1ea3',
     priceLabel: 'Gi\u00e1',
@@ -118,11 +87,6 @@ const copy = {
     ticketError: 'Chưa gửi được ticket. Vui lòng thử lại hoặc liên hệ qua Telegram.',
     storeNoteTitle: 'Sản phẩm của Patrick Tech',
     storeNoteText: 'Kho sản phẩm, phần mềm và web mẫu do Patrick Tech phát triển hoặc tuyển chọn, có hỗ trợ sau mua.',
-    sellerNoteTitle: 'Trang người bán',
-    sellerNoteText: 'Đây là khu đăng bán sản phẩm số, có kiểm duyệt và tính phí nền tảng tự động.',
-    buyerNoteTitle: 'Trang người mua',
-    buyerNoteText: 'Người mua có thể đăng nhu cầu như một status ngắn để người bán phù hợp vào tư vấn nhanh.',
-    contactSeller: 'Liên hệ',
   },
   en: {
     language: 'Tiếng Việt',
@@ -130,46 +94,21 @@ const copy = {
     heroTitle: 'Buy better tools.',
     heroAccent: 'Work faster.',
     heroText: 'A verified catalog of digital products with quick Zalo and Telegram contact when you want to buy fast.',
-    sell: 'Seller page',
-    wanted: 'Buyer page',
-    sampleProducts: 'Patrick Tech sample products',
-    games: 'Games',
     search: 'Search discounts, accounts, or digital software...',
     find: 'Search',
     categories: 'Categories',
     featured: 'Patrick Tech Products',
-    patrickProducts: 'Patrick Tech Products',
     viewAll: 'View all',
-    services: 'Sellers',
-    servicesTitle: 'For people listing digital products.',
-    servicesText: 'List a product, pass review before going live, and keep fees clear.',
-    request: 'Buyers',
-    requestTitle: 'Post what you want to buy like a status update.',
     fee: 'Platform fee',
     verified: 'Verified',
     digital: 'Digital goods',
     delivery: 'Online delivery',
-    feeText: '1% of the order value, with a $0.50 minimum.',
     close: 'Close',
-    listing: 'List a product',
-    productName: 'Product name',
-    productPlaceholder: 'Example: Windows 11 Pro key',
-    price: 'Price (USD)',
-    submit: 'Submit listing',
-    requested: 'Find a product',
-    requestIntro: 'Tell the community exactly what you are looking for.',
-    requestName: 'Product you need',
-    detail: 'Details',
-    budget: 'Budget',
-    postRequest: 'Post request',
-    created: 'This form is a preview. Contact us on Zalo to submit a listing.',
-    requestCreated: 'This preview is visible in this session only. Contact us on Zalo to send your request.',
     noResult: 'Products are not currently available in stock. Please contact an admin to place an order.',
     loadingProducts: 'Loading products, please wait!',
     catalogError: 'The latest catalog could not be loaded. Reload the page or contact us on Zalo.',
     footer: 'A clear marketplace for digital resources.',
     saved: 'saved products',
-    requestNow: 'Just now',
     buyNow: 'Buy now',
     viewDescription: 'Description',
     priceLabel: 'Price',
@@ -219,11 +158,6 @@ const copy = {
     ticketError: 'The ticket could not be sent. Please try again or contact us on Telegram.',
     storeNoteTitle: 'Patrick Tech Products',
     storeNoteText: 'Products, software, and web samples developed or curated by Patrick Tech with post-purchase support.',
-    sellerNoteTitle: 'Seller page',
-    sellerNoteText: 'This area is for listing digital products with review and automatic platform fees.',
-    buyerNoteTitle: 'Buyer page',
-    buyerNoteText: 'Buyers can post short status-style requests so the right seller can contact them faster.',
-    contactSeller: 'Contact',
   }
 };
 
@@ -317,7 +251,6 @@ const formatPrice = (value, fallbackText, language) => {
   return fallbackText || 'Liên hệ';
 };
 
-const feeFor = (value) => Math.max((value / 25000) * 0.01, 0.5);
 
 function normalizeDescription(text) {
   if (!text || typeof text !== 'string') return '';
@@ -386,10 +319,10 @@ function CatalogDescription({ text }) {
     </div>
   );
 }
-function Logo() {
+function Logo({ onClick }) {
   return (
-    <a className="logo" href="https://patricktechmedia.com" target="_blank" rel="noreferrer" aria-label="patricktechmedia.com">
-      <img src="/patrick-tech-media-icon.svg" alt="Patrick Tech Media" />
+    <a className="logo" href="/" onClick={onClick}>
+      <img src="/patrick-tech-media-icon.svg" alt="" />
       <span>Patrick Tech Store</span>
     </a>
   );
@@ -530,8 +463,6 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
-  const [sellPrice, setSellPrice] = useState('5000000');
-  const [requests, setRequests] = useState(initialRequests);
   const [saved, setSaved] = useState(0);
     const [products, setProducts] = useState([]);
   const [library, setLibrary] = useState(baseCourses);
@@ -544,6 +475,7 @@ export default function App() {
   const [ticketProductTitle, setTicketProductTitle] = useState(() => new URLSearchParams(window.location.search).get('product') || '');
 
   const t = copy[language];
+  const isLibraryPage = activePage === 'courses';
   const localizedProducts = useMemo(() => products.map((product) => ({
     ...product,
     title: language === 'en'
@@ -551,27 +483,23 @@ export default function App() {
       : product.title,
     category: localizedCategory(product, language),
   })), [products, language]);
-  const priceInput = Number(sellPrice.replace(/\D/g, '')) || 0;
-  const pageNote = activePage === 'seller'
-    ? { title: t.sellerNoteTitle, text: t.sellerNoteText }
-    : activePage === 'buyer'
-      ? { title: t.buyerNoteTitle, text: t.buyerNoteText }
-      : activePage === 'courses'
-        ? { title: language === 'vi' ? 'Thư viện tài liệu' : 'Resource library', text: language === 'vi' ? 'Học liệu song ngữ và hướng dẫn sử dụng dịch vụ Patrick Tech.' : 'Bilingual study materials and guides to Patrick Tech services.' }
-      : { title: t.storeNoteTitle, text: t.storeNoteText };
 
   const filteredProducts = useMemo(
-    () => localizedProducts.filter((product) => {
-      const matchesCategory = activeCategory === 'all' || (product.catalogCategory || 'software') === activeCategory;
-      const searchable = normalizeSearch([product.title, product.category, product.description].join(' '));
-      return matchesCategory && searchable.includes(normalizeSearch(query));
-    }),
+    () => {
+      const search = normalizeSearch(query);
+      return localizedProducts.filter((product) => {
+        const matchesCategory = activeCategory === 'all' || (product.catalogCategory || 'software') === activeCategory;
+        return matchesCategory && (!search || normalizeSearch(
+          [product.title, product.category, product.description].join(' ')
+        ).includes(search));
+      });
+    },
     [localizedProducts, query, activeCategory]
   );
 
   useEffect(() => {
-    const restorePage = event => {
-      setActivePage(event.state?.page || pageFromLocation());
+    const restorePage = () => {
+      setActivePage(pageFromLocation());
       setSelectedProduct(null);
       setTicketCode('');
       setTicketProductTitle(new URLSearchParams(window.location.search).get('product') || '');
@@ -581,26 +509,15 @@ export default function App() {
     return () => window.removeEventListener('popstate', restorePage);
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = language;
+    const libraryTitle = language === 'vi' ? 'Thư viện tài liệu' : 'Resource library';
+    document.title = isLibraryPage ? `${libraryTitle} | Patrick Tech Store` : 'Patrick Tech Store';
+  }, [isLibraryPage, language]);
+
   const showNotice = (message) => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2600);
-  };
-
-  const submitListing = (event) => {
-    event.preventDefault();
-    setModal(null);
-    showNotice(t.created);
-  };
-
-  const submitRequest = (event) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setRequests((current) => [
-      { initials: 'PT', title: form.get('title'), detail: form.get('detail'), budget: form.get('budget'), time: t.requestNow },
-      ...current,
-    ]);
-    setModal(null);
-    showNotice(t.requestCreated);
   };
 
   const openBuyModal = (product) => {
@@ -615,9 +532,23 @@ export default function App() {
 
   const selectPage = (page) => {
     setActivePage(page);
-    window.history.pushState({ page }, '', page === 'courses' ? '/courses/' : '/');
+    window.history.pushState({}, '', page === 'courses' ? '/courses/' : '/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const followPageLink = (event, page) => {
+    if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+    event.preventDefault();
+    if (activePage === page) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    selectPage(page);
+  };
+
+  const goToStore = (event) => followPageLink(event, 'store');
 
   const submitTicket = async (event) => {
     event.preventDefault();
@@ -669,13 +600,6 @@ export default function App() {
     } finally {
       setTicketSubmitting(false);
     }
-  };
-
-  const selectHeroCollection = (search = '') => {
-    setActivePage('store');
-    setActiveCategory('all');
-    setQuery(search);
-    window.setTimeout(() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' }), 0);
   };
 
   const openTicketPage = (product = null) => {
@@ -741,10 +665,10 @@ export default function App() {
     <div id="top">
       <header className="site-header">
         <div className="nav-wrap">
-          <Logo />
+          <Logo onClick={goToStore} />
           <div className="nav-actions">
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
-            <button className="course-header-button" onClick={() => selectPage('courses')}>{language === 'vi' ? 'Tài liệu' : 'Resources'}</button>
+            <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, 'courses')}>{language === 'vi' ? 'Tài liệu' : 'Resources'}</a>
             <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             <button className="language-button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}>{t.language}</button>
             
@@ -753,23 +677,18 @@ export default function App() {
       </header>
 
       <main>
-        {activePage === 'ticket' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('store')} /> : <>
+        {isLibraryPage ? (
+          <ResourceLibrary language={language} courses={library} onBackToStore={goToStore} />
+        ) : activePage === 'ticket' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('store')} /> : <>
         <section className="hero">
           <div className="hero-inner">
             <div className="hero-copy">
-              <p className="section-kicker">patricktechmedia.com</p>
+              <p className="section-kicker">patricktechmedia.store</p>
               <h1>{t.heroTitle}<br /><em>{t.heroAccent}</em></h1>
               <p className="hero-description">{t.heroText}</p>
-              <div className="hero-actions">
-                <button className="button button-secondary-alt" onClick={() => selectPage('seller')}>{t.sell}</button>
-                <button className="button button-text" onClick={() => selectPage('buyer')}>{t.wanted}<b>↗</b></button>
-                <button className="button button-text" onClick={() => selectHeroCollection()}>{t.patrickProducts}</button>
-                <button className="button button-text" onClick={() => selectHeroCollection()}>{t.sampleProducts}</button>
-                <button className="button button-text" onClick={() => selectHeroCollection('game')}>{t.games}</button>
-              </div>
               <div className="page-note">
-                <p className="section-kicker">{pageNote.title}</p>
-                <p>{pageNote.text}</p>
+                <p className="section-kicker">{t.storeNoteTitle}</p>
+                <p>{t.storeNoteText}</p>
               </div>
             </div>
             <div className="hero-media">
@@ -785,7 +704,7 @@ export default function App() {
           <div className="search-bar">
             <span>⌕</span>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} />
-            <button onClick={() => document.getElementById(activePage === 'store' ? 'products' : activePage === 'seller' ? 'services' : activePage === 'buyer' ? 'wanted' : 'courses')?.scrollIntoView({ behavior: 'smooth' })}>{t.find}</button>
+            <button onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>{t.find}</button>
           </div>
           <div className="category-row">
             <span>{t.categories}</span>
@@ -794,7 +713,6 @@ export default function App() {
           </div>
         </section>
 
-        {activePage === 'store' ? (
           <section className="content-section products-section" id="products">
             <div className="section-heading">
               <div><p className="section-kicker">{t.delivery}</p><h2>{t.featured}</h2></div>
@@ -841,57 +759,11 @@ export default function App() {
               )}
             </div>
           </section>
-        ) : null}
-
-        {activePage === 'courses' ? <ResourceLibrary language={language} courses={library} /> : null}
-
-        {activePage === 'seller' ? (
-          <section className="seller-section" id="services">
-            <div className="seller-intro">
-              <p className="section-kicker">{t.services}</p>
-              <h2>{t.servicesTitle}</h2>
-              <p>{t.servicesText}</p>
-              <button className="button button-secondary" onClick={() => setModal('listing')}>{t.sell}<b>↗</b></button>
-            </div>
-            <div className="seller-points">
-              <article><span>01</span><h3>{t.fee}</h3><p>{t.feeText}</p></article>
-              <article><span>02</span><h3>{t.verified}</h3><p>{language === 'en' ? 'New listings are checked before they appear on the site.' : 'Những bài đăng mới được kiểm tra trước khi xuất hiện trên trang.'}</p></article>
-              <article><span>03</span><h3>{t.delivery}</h3><p>{language === 'en' ? 'Buyers and sellers connect directly and quickly.' : 'Người mua và người bán kết nối trực tiếp, nhanh chóng.'}</p></article>
-            </div>
-          </section>
-        ) : null}
-
-        {activePage === 'buyer' ? (
-          <section className="content-section wanted-section" id="wanted">
-            <div className="section-heading">
-              <div><p className="section-kicker">{t.request}</p><h2>{t.requestTitle}</h2></div>
-              <button className="button button-outline" onClick={() => setModal('request')}>+ {t.postRequest}</button>
-            </div>
-            <div className="request-feed">
-              {requests.map((request, index) => (
-                <article className="request-card" key={`${request.title}-${index}`}>
-                  <div className="request-card-top">
-                    <span className="request-avatar">{request.initials}</span>
-                    <div className="request-author">
-                      <strong>{request.title}</strong>
-                      <time>{request.time}</time>
-                    </div>
-                  </div>
-                  <p className="request-detail">{request.detail}</p>
-                  <div className="request-meta">
-                    <span className="request-budget">{request.budget}</span>
-                    <button className="request-contact" aria-label={t.contactSeller}>{t.contactSeller} ↗</button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        ) : null}
         </>}
       </main>
 
       <footer>
-        <Logo />
+        <Logo onClick={goToStore} />
         <p>{t.footer}</p>
         <span>{saved ? `${saved} ${t.saved}` : '© 2020 patricktechmedia.com'}</span>
       </footer>
@@ -902,25 +774,7 @@ export default function App() {
         <div className="modal-backdrop" onMouseDown={() => setModal(null)}>
           <section className="modal" onMouseDown={(event) => event.stopPropagation()}>
             <button className="modal-close" aria-label={t.close} onClick={() => setModal(null)}>×</button>
-            {modal === 'listing' ? (
-              <form onSubmit={submitListing}>
-                <p className="section-kicker">{t.listing}</p>
-                <h2>{t.servicesTitle}</h2>
-                <label>{t.productName}<input required placeholder={t.productPlaceholder} /></label>
-                <label>{t.price}<input required inputMode="numeric" value={sellPrice} onChange={(event) => setSellPrice(event.target.value)} /></label>
-                <div className="fee-box"><span>{t.fee}</span><strong>{feeFor(priceInput).toFixed(2)} USD</strong><small>{t.feeText}</small></div>
-                <button className="button button-primary button-full" type="submit">{t.submit} <b>↗</b></button>
-              </form>
-            ) : modal === 'request' ? (
-              <form onSubmit={submitRequest}>
-                <p className="section-kicker">{t.requested}</p>
-                <h2>{t.requestIntro}</h2>
-                <label>{t.requestName}<input name="title" required placeholder="Ví dụ: Source code bán hàng React" /></label>
-                <label>{t.detail}<input name="detail" required placeholder="Tình trạng, yêu cầu, khu vực..." /></label>
-                <label>{t.budget}<input name="budget" required placeholder="Ví dụ: 1 - 2 triệu" /></label>
-                <button className="button button-primary button-full" type="submit">{t.postRequest} <b>↗</b></button>
-              </form>
-            ) : modal === 'description' ? (
+            {modal === 'description' ? (
               <div className="contact-sheet">
                 <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
                 <h2>{t.viewDescription}</h2>

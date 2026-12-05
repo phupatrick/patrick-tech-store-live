@@ -52,7 +52,7 @@ function CourseCard({ course, language }) {
   );
 }
 
-export function ResourceLibrary({ language, courses }) {
+export function ResourceLibrary({ language, courses, onBackToStore }) {
   const [category, setCategory] = useState('');
   const categories = [...new Set(courses.map((course) => course.category))];
   const selectedCategory = categories.includes(category) ? category : '';
@@ -60,7 +60,14 @@ export function ResourceLibrary({ language, courses }) {
   const vi = language === 'vi';
 
   return (
-    <section className="content-section courses-section" id="courses">
+    <section className="content-section courses-section" id="courses" aria-labelledby="resource-title">
+      <header className="resource-intro">
+        <a className="button button-text" href="/" onClick={onBackToStore}>
+          {vi ? '← Về cửa hàng' : '← Back to store'}
+        </a>
+        <h1 id="resource-title">{vi ? 'Thư viện tài liệu' : 'Resource library'}</h1>
+        <p>{vi ? 'Học liệu song ngữ và hướng dẫn sử dụng dịch vụ Patrick Tech.' : 'Bilingual study materials and guides to Patrick Tech services.'}</p>
+      </header>
       <section aria-labelledby="store-guides">
         <div className="section-heading"><h2 id="store-guides">{vi ? 'Hướng dẫn Patrick Tech' : 'Patrick Tech guides'}</h2></div>
         <div className="course-grid">
