@@ -1,0 +1,83 @@
+{
+  "source": "https://drive.google.com/drive/folders/1Xb8BTAg39cdUpanuP8lfPw6tzSSXA4MH",
+  "items": [
+    {
+      "id": "1ypBEaJVcAazXH9DKGhavKwHUOlz3j3kb",
+      "name": "Claude",
+      "kind": "folder",
+      "url": "https://drive.google.com/drive/folders/1ypBEaJVcAazXH9DKGhavKwHUOlz3j3kb",
+      "items": [
+        {
+          "id": "1iYT9JsVGVECQl1BJnyg-VX-zKS_njRON",
+          "name": "Hướng dẫn cấu hinh claude desktop.docx",
+          "kind": "document",
+          "url": "https://drive.google.com/file/d/1iYT9JsVGVECQl1BJnyg-VX-zKS_njRON/view"
+        },
+        {
+          "id": "127dJhQ_DG25XngqTQ5koAWaepzb-cwy4",
+          "name": "Hướng dẫn sử dụng cấu hình Claude Code.docx",
+          "kind": "document",
+          "url": "https://drive.google.com/file/d/127dJhQ_DG25XngqTQ5koAWaepzb-cwy4/view"
+        },
+        {
+          "id": "1KIobKUb8T99GUdBFC3kpKAbv7QCtLWJs",
+          "name": "LƯU Ý, HƯỚNG DẪN VÀ BẢO HÀNH.docx",
+          "kind": "document",
+          "url": "https://drive.google.com/file/d/1KIobKUb8T99GUdBFC3kpKAbv7QCtLWJs/view",
+          "note": true
+        }
+      ]
+    },
+    {
+      "id": "1nsLDebJXtbPW1USj5_9Uy3VCtKsPAeI8",
+      "name": "Codex",
+      "kind": "folder",
+      "url": "https://drive.google.com/drive/folders/1nsLDebJXtbPW1USj5_9Uy3VCtKsPAeI8",
+      "items": [
+        {
+          "id": "1-bQ94-DhuTSJqZsj3L8u8SAgB9CoVHCk",
+          "name": "[ENGLISH] Codex Activation User Guide.docx",
+          "kind": "document",
+          "url": "https://drive.google.com/file/d/1-bQ94-DhuTSJqZsj3L8u8SAgB9CoVHCk/view"
+        },
+        {
+          "id": "1a_V43VwKrKO8-f-yBXJxhpZOwR6uF2P3",
+          "name": "[ENGLISH] NOTES, INSTRUCTIONS AND WARRANTY.docx",
+          "kind": "document",
+          "url": "https://drive.google.com/file/d/1a_V43VwKrKO8-f-yBXJxhpZOwR6uF2P3/view"
+        },
+        {
+          "id": "1f3UOb7C5v5iUfDYP049O6oWlzO7Dtqhu",
+          "name": "Hướng dẫn kích hoạt codex.docx",
+          "kind": "document",
+          "url": "https://drive.google.com/file/d/1f3UOb7C5v5iUfDYP049O6oWlzO7Dtqhu/view"
+        },
+        {
+          "id": "1Rn6V-yd00C03WhqwTJpqLPLxXgJA5IiW",
+          "name": "LƯU Ý, HƯỚNG DẪN VÀ BẢO HÀNH.docx",
+          "kind": "document",
+          "url": "https://drive.google.com/file/d/1Rn6V-yd00C03WhqwTJpqLPLxXgJA5IiW/view",
+          "note": true
+        }
+      ]
+    },
+    {
+      "id": "12Ogw5zU9-3XpN_Mdjmtnt6-5eUvxVxj1",
+      "name": "API Claude",
+      "kind": "document",
+      "url": "https://drive.google.com/file/d/12Ogw5zU9-3XpN_Mdjmtnt6-5eUvxVxj1/view"
+    },
+    {
+      "id": "1uNLReywu4ICsIsI8ZPINvLyxUJiB3BZx",
+      "name": "API GPT, codex hướng dẫn",
+      "kind": "document",
+      "url": "https://drive.google.com/file/d/1uNLReywu4ICsIsI8ZPINvLyxUJiB3BZx/view"
+    },
+    {
+      "id": "1RDACo5RHvhQduuVsHjaUvpqzjjICuTByqvXCvvSInyI",
+      "name": "Deepseek, Kimi API Hướng dẫn sử dụng",
+      "kind": "document",
+      "url": "https://docs.google.com/document/d/1RDACo5RHvhQduuVsHjaUvpqzjjICuTByqvXCvvSInyI/edit"
+    }
+  ]
+}

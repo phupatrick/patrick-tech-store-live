@@ -1,6 +1,6 @@
 export const resourceSections = [
-  { href: '/courses/guides/', label: { vi: 'Hướng dẫn và quy tắc', en: 'Guides and rules' } },
-  { href: '/courses/patrick-tech/', label: { vi: 'Khóa học của Patrick Tech', en: 'Patrick Tech courses' } },
+  { href: '/courses/guides/', catalog: 'guides', label: { vi: 'Hướng dẫn và quy tắc', en: 'Guides and rules' } },
+  { href: '/courses/patrick-tech/', catalog: 'courses', label: { vi: 'Khóa học của Patrick Tech', en: 'Patrick Tech courses' } },
 ];
 
 export function ResourceLibrary({ language, onBackToStore, onOpenSection }) {

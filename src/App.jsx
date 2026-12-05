@@ -14,6 +14,7 @@ const categories = {
 };
 
 import { ResourceLibrary, resourceSections } from './ResourceLibrary.jsx';
+import { ResourceDirectory } from './ResourceDirectory.jsx';
 
 const copy = {
   vi: {
@@ -742,10 +743,12 @@ export default function App() {
         </div>
       </header>
 
-      <main className={activeResourceSection ? 'resource-empty-page' : undefined}>
+      <main>
         {isLibraryPage ? (
           <ResourceLibrary language={language} onBackToStore={goToStore} onOpenSection={followPageLink} />
-        ) : activeResourceSection ? null : activePage === '/ticket/' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} /> : <>
+        ) : activeResourceSection ? (
+          <ResourceDirectory key={activeResourceSection.catalog} section={activeResourceSection} language={language} onBack={(event) => followPageLink(event, '/courses/')} />
+        ) : activePage === '/ticket/' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} /> : <>
         <section className="hero">
           <div className="hero-inner">
             <div className="hero-copy">
