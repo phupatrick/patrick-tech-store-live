@@ -4,14 +4,22 @@ const api = 'https://telegram-ticket-system.vercel.app/api/store-admin';
 
 const el = (id) => document.getElementById(id);
 const labels = { products: 'Sản phẩm', documents: 'Tài liệu', tickets: 'Ticket hỗ trợ' };
+const sectionHelp = {
+  products: 'Thay đổi giá và mô tả sẽ hiển thị trên cửa hàng.',
+  documents: 'Tìm theo tên hoặc thư viện để sửa tên hiển thị và ghi chú.',
+  tickets: 'Tìm theo mã hoặc tên khách hàng, rồi lọc theo trạng thái xử lý.',
+};
+const searchHints = { products: 'Tên sản phẩm…', documents: 'Tên hoặc chủ đề…', tickets: 'Mã hoặc tên khách…' };
 const collections = { guides: 'Hướng dẫn và quy tắc', courses: 'Khóa học của Patrick Tech' };
 const statuses = { PENDING: 'Chờ tiếp nhận', IN_PROGRESS: 'Đang xử lý', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' };
 const number = new Intl.NumberFormat('vi-VN');
 const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
 const dialog = el('dialog');
+const pageSize = 20;
 let token;
 let section = 'products';
 let rows = [];
+let page = 1;
 let activeLoad;
 let editable = false;
 let saving = false;
@@ -47,8 +55,7 @@ function endSession(message = '') {
   editable = false;
   el('rows').replaceChildren();
   el('fields').replaceChildren();
-  el('search').value = '';
-  el('collection').value = '';
+  resetFilters();
   el('panel').hidden = true;
   el('logout').hidden = true;
   el('login').hidden = false;
@@ -80,7 +87,7 @@ el('login').onsubmit = async (event) => {
     el('login').hidden = true;
     el('panel').hidden = false;
     el('logout').hidden = false;
-    el('reload').focus();
+    el('heading').focus();
     void load();
   } catch (error) {
     el('login-status').textContent = [400, 401].includes(error.status)
@@ -144,7 +151,6 @@ const node = (tag, text, className) => {
 };
 
 function metaFor(row) {
-  if (section === 'tickets') return statuses[row.status] || row.status || '';
   if (section === 'documents') {
     return [collections[row.collection], row.path, row.removed && 'Đang ẩn'].filter(Boolean).join(' · ');
   }
@@ -154,20 +160,33 @@ function metaFor(row) {
 function renderRows() {
   const query = normalize(el('search').value);
   const collection = el('collection').value;
+  const ticketStatus = el('ticket-status').value;
   const filtered = rows.filter((row) => {
     if (section === 'documents' && collection && row.collection !== collection) return false;
-    return !query || normalize([row.title, row.id, row.path, collections[row.collection], metaFor(row)].filter(Boolean).join(' ')).includes(query);
+    if (section === 'tickets' && ticketStatus && row.status !== ticketStatus) return false;
+    const context = section === 'tickets' ? statuses[row.status] : metaFor(row);
+    return !query || normalize([row.title, row.id, context].filter(Boolean).join(' ')).includes(query);
   });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  page = Math.min(page, totalPages);
+  const offset = (page - 1) * pageSize;
   const fragment = document.createDocumentFragment();
 
-  for (const row of filtered) {
+  for (const row of filtered.slice(offset, offset + pageSize)) {
     const item = node('li', undefined, 'record');
     const details = node('div', undefined, 'record-text');
-    details.append(node('strong', row.title || String(row.id)), node('small', metaFor(row)));
+    if (section === 'tickets') {
+      const status = node('span', statuses[row.status] || row.status || 'Chưa rõ trạng thái', 'ticket-state');
+      status.dataset.state = row.status || '';
+      details.append(node('strong', row.client_name || row.id), node('small', row.id, 'ticket-code'), status);
+    } else {
+      details.append(node('strong', row.title || String(row.id)), node('small', metaFor(row)));
+    }
     item.append(details);
     if (editable) {
       const action = node('button', 'Chỉnh sửa', 'button secondary');
       action.type = 'button';
+      action.dataset.recordId = row.id;
       action.setAttribute('aria-label', 'Chỉnh sửa ' + (row.title || row.id));
       action.onclick = () => edit(row);
       item.append(action);
@@ -183,8 +202,34 @@ function renderRows() {
 
   el('rows').replaceChildren(fragment);
   el('count').textContent = number.format(filtered.length) + ' / ' + number.format(rows.length) + ' mục';
+  if (totalPages > 1) {
+    el('count').textContent += ' · Đang xem ' + number.format(offset + 1) + '–' + number.format(Math.min(offset + pageSize, filtered.length));
+  }
+  el('clear-filters').hidden = !el('search').value && !collection && !ticketStatus;
+  el('page-number').textContent = 'Trang ' + number.format(page) + ' / ' + number.format(totalPages);
+  el('prev-page').disabled = page === 1;
+  el('next-page').disabled = page === totalPages;
+  el('pagination').hidden = totalPages === 1;
   el('empty').hidden = filtered.length > 0;
   el('empty').textContent = rows.length ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có dữ liệu trong mục này.';
+}
+
+function resetFilters() {
+  el('search').value = '';
+  el('collection').value = '';
+  el('ticket-status').value = '';
+  page = 1;
+}
+
+function applyFilters() {
+  page = 1;
+  renderRows();
+}
+
+function goToPage(delta) {
+  page += delta;
+  renderRows();
+  el('count').focus();
 }
 
 function showRows(data, canWrite, message, tone = '') {
@@ -204,7 +249,7 @@ function sessionError(error) {
   return true;
 }
 
-async function load() {
+async function load(successMessage = '') {
   if (!token) return;
   activeLoad?.abort();
   const controller = new AbortController();
@@ -213,16 +258,21 @@ async function load() {
   const { signal } = controller;
 
   el('heading').textContent = labels[selected];
+  el('section-help').textContent = sectionHelp[selected];
+  el('search').placeholder = searchHints[selected];
   for (const tab of document.querySelectorAll('[data-section]')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.section === selected));
   }
   el('add').hidden = selected === 'documents';
+  el('add').textContent = selected === 'tickets' ? 'Tạo ticket' : 'Thêm sản phẩm';
   el('add').disabled = true;
   el('reload').disabled = true;
   el('filters').hidden = true;
   el('document-filter').hidden = selected !== 'documents';
+  el('ticket-filter').hidden = selected !== 'tickets';
   el('count').hidden = true;
   el('empty').hidden = true;
+  el('pagination').hidden = true;
   el('rows').replaceChildren();
   rows = [];
   editable = false;
@@ -238,7 +288,7 @@ async function load() {
         id: ticket.ticket_code,
         title: ticket.ticket_code + ' · ' + ticket.client_name,
         issue_description: ticket.details?.issue_description || '',
-      })), true, 'Đã kết nối dịch vụ quản trị.');
+      })), true, successMessage, successMessage ? 'success' : '');
       return;
     }
 
@@ -251,15 +301,16 @@ async function load() {
     if (published.status === 'rejected') throw published.reason;
 
     if (remote.status === 'fulfilled') {
-      showRows(mergeChanges(published.value, remote.value, selected), true, 'Đã kết nối dịch vụ quản trị.');
+      showRows(mergeChanges(published.value, remote.value, selected), true, successMessage, successMessage ? 'success' : '');
     } else {
-      showRows(published.value, false, 'Đang xem bản đã phát hành. Dịch vụ quản trị chưa kết nối được nên chưa thể lưu thay đổi.', 'warning');
+      showRows(published.value, false, [successMessage, 'Đang xem bản đã phát hành. Chưa tải được dữ liệu quản trị, hãy bấm Tải lại.'].filter(Boolean).join(' '), 'warning');
     }
   } catch (error) {
     if (signal.aborted || sessionError(error)) return;
-    setStatus(selected === 'tickets'
+    const errorMessage = selected === 'tickets'
       ? 'Chưa tải được ticket từ máy chủ. Bấm Tải lại để thử lại.'
-      : 'Chưa tải được danh mục đã phát hành. Bấm Tải lại để thử lại.', 'warning');
+      : 'Chưa tải được danh mục đã phát hành. Bấm Tải lại để thử lại.';
+    setStatus([successMessage, errorMessage].filter(Boolean).join(' '), 'warning');
   } finally {
     if (!signal.aborted) el('reload').disabled = false;
   }
@@ -270,14 +321,22 @@ document.querySelectorAll('[data-section]').forEach((button) => {
     if (section === button.dataset.section) return;
 
     section = button.dataset.section;
-    el('search').value = '';
-    el('collection').value = '';
+    resetFilters();
     void load();
   };
 });
+for (const [value, text] of Object.entries(statuses)) el('ticket-status').add(new Option(text, value));
 el('reload').onclick = () => load();
-el('search').oninput = renderRows;
-el('collection').onchange = renderRows;
+el('search').oninput = applyFilters;
+el('collection').onchange = applyFilters;
+el('ticket-status').onchange = applyFilters;
+el('clear-filters').onclick = () => {
+  resetFilters();
+  renderRows();
+  el('search').focus();
+};
+el('prev-page').onclick = () => goToPage(-1);
+el('next-page').onclick = () => goToPage(1);
 el('add').onclick = () => edit();
 el('cancel').onclick = () => dialog.close();
 dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
@@ -302,11 +361,13 @@ function edit(row = {}) {
   if (!editable) return;
 
   current = { row, id: row.id || (section === 'tickets' ? 'new' : crypto.randomUUID()) };
-  el('editor-title').textContent = row.id ? 'Chỉnh sửa ' + labels[section].toLowerCase() : 'Thêm ' + labels[section].toLowerCase();
+  el('editor-title').textContent = row.id ? 'Chỉnh sửa ' + labels[section].toLowerCase() : el('add').textContent;
+  el('editor-context').textContent = row.title || '';
+  el('editor-context').hidden = !row.title;
   el('editor-status').textContent = '';
   el('remove').hidden = !row.id || Boolean(row.removed);
-  el('remove').textContent = section === 'documents' ? 'Ẩn khỏi website' : 'Xóa';
-  el('save').textContent = row.removed ? 'Lưu và hiển thị' : 'Lưu';
+  el('remove').textContent = section === 'documents' ? 'Ẩn khỏi website' : section === 'tickets' ? 'Xóa ticket' : 'Xóa sản phẩm';
+  el('save').textContent = row.removed ? 'Lưu và hiển thị' : row.id ? 'Lưu thay đổi' : el('add').textContent;
   el('fields').replaceChildren();
 
   for (const { key, label, tag = 'input', type, required = false } of editorFields()) {
@@ -334,7 +395,9 @@ function edit(row = {}) {
 async function save(action) {
   if (!editable || !current || saving) return;
 
-  const label = current.row.title || current.id;
+  const { id } = current;
+  const selected = section;
+  const label = current.row.title || id;
   const verb = section === 'documents' ? 'Ẩn' : 'Xóa';
   if (action === 'remove' && !confirm(verb + ' “' + label + '”?')) return;
 
@@ -353,10 +416,16 @@ async function save(action) {
     await request(api, {
       method: 'POST',
       headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ section, id: current.id, action, content }),
+      body: JSON.stringify({ section: selected, id, action, content }),
     });
     dialog.close();
-    await load();
+    const message = action === 'save' ? 'Đã lưu thay đổi.'
+      : selected === 'documents' ? 'Đã ẩn tài liệu khỏi website.' : 'Đã xóa mục.';
+    await load(message);
+    if (token && section === selected) {
+      const editButton = [...el('rows').querySelectorAll('[data-record-id]')].find((button) => button.dataset.recordId === id);
+      (editButton || el('heading')).focus();
+    }
   } catch (error) {
     if (!sessionError(error)) {
       el('editor-status').textContent = error.status === 400

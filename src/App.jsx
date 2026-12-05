@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BookOpen } from 'lucide-react';
 
 import { cleanEnglishDescription } from './utils/translationDictionary';
 
@@ -734,11 +735,13 @@ export default function App() {
         <div className="nav-wrap">
           <Logo onClick={goToStore} />
           <div className="nav-actions">
+            <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>
+              <BookOpen size={17} aria-hidden="true" />
+              {language === 'vi' ? 'Tài liệu' : 'Resources'}
+            </a>
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
-            <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>{language === 'vi' ? 'Tài liệu' : 'Resources'}</a>
             <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             <button className="language-button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}>{t.language}</button>
-            
           </div>
         </div>
       </header>

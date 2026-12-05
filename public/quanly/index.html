@@ -26,49 +26,66 @@
     </form>
 
     <section id="panel" hidden aria-label="Bảng quản lý">
-      <div class="admin-nav" role="group" aria-label="Chọn mục quản lý">
+      <nav class="admin-nav" aria-label="Mục quản lý">
         <button type="button" data-section="products" aria-pressed="true" aria-controls="workspace">Sản phẩm</button>
         <button type="button" data-section="documents" aria-pressed="false" aria-controls="workspace">Tài liệu</button>
         <button type="button" data-section="tickets" aria-pressed="false" aria-controls="workspace">Ticket hỗ trợ</button>
-      </div>
+      </nav>
       <div id="workspace" class="surface" aria-labelledby="heading">
         <div class="workspace-header">
-          <h2 id="heading">Sản phẩm</h2>
+          <div>
+            <h2 id="heading" tabindex="-1">Sản phẩm</h2>
+            <p class="section-help" id="section-help"></p>
+          </div>
           <div class="actions">
             <button class="button secondary" id="reload" type="button">Tải lại</button>
-            <button class="button primary" id="add" type="button" disabled>Thêm mới</button>
+            <button class="button primary" id="add" type="button" disabled>Thêm sản phẩm</button>
           </div>
         </div>
-        <p class="notice" id="status" role="status"></p>
+        <p class="notice" id="status" role="status" aria-atomic="true"></p>
         <div class="filters" id="filters" hidden>
           <label class="search-field" for="search">Tìm kiếm
             <input id="search" type="search" placeholder="Nhập tên, mã hoặc chủ đề…">
           </label>
-          <label id="document-filter" for="collection" hidden>Danh mục
+          <label id="document-filter" for="collection" hidden>Thư viện
             <select id="collection">
               <option value="">Tất cả tài liệu</option>
               <option value="guides">Hướng dẫn và quy tắc</option>
               <option value="courses">Khóa học của Patrick Tech</option>
             </select>
           </label>
+          <label id="ticket-filter" for="ticket-status" hidden>Trạng thái
+            <select id="ticket-status">
+              <option value="">Tất cả trạng thái</option>
+            </select>
+          </label>
+          <button class="button secondary" id="clear-filters" type="button" hidden>Xóa bộ lọc</button>
         </div>
-        <p id="count" class="count" aria-live="polite" hidden></p>
+        <p id="count" class="count" tabindex="-1" aria-live="polite" hidden></p>
         <ul class="rows" id="rows"></ul>
         <p id="empty" class="empty" hidden></p>
+        <nav class="pagination" id="pagination" aria-label="Phân trang kết quả" hidden>
+          <button class="button secondary" id="prev-page" type="button">Trang trước</button>
+          <p id="page-number"></p>
+          <button class="button secondary" id="next-page" type="button">Trang sau</button>
+        </nav>
       </div>
     </section>
   </main>
 
   <dialog id="dialog" aria-labelledby="editor-title">
     <form id="editor">
-      <h2 id="editor-title"></h2>
-      <div id="fields"></div>
-      <p class="form-message" id="editor-status" role="status"></p>
+      <div class="editor-body">
+        <h2 id="editor-title"></h2>
+        <p class="editor-context" id="editor-context" hidden></p>
+        <div id="fields"></div>
+      </div>
+      <p class="form-message" id="editor-status" role="status" aria-atomic="true"></p>
       <div class="dialog-actions">
         <button class="button danger" id="remove" type="button">Xóa</button>
         <div class="actions">
           <button class="button secondary" id="cancel" type="button">Hủy</button>
-          <button class="button primary" id="save" type="submit">Lưu</button>
+          <button class="button primary" id="save" type="submit">Lưu thay đổi</button>
         </div>
       </div>
     </form>
