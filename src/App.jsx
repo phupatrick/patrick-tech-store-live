@@ -747,7 +747,7 @@ export default function App() {
         {isLibraryPage ? (
           <ResourceLibrary language={language} onBackToStore={goToStore} onOpenSection={followPageLink} />
         ) : activeResourceSection ? (
-          <ResourceDirectory key={activeResourceSection.catalog} section={activeResourceSection} language={language} onBack={(event) => followPageLink(event, '/courses/')} />
+          <ResourceDirectory key={activeResourceSection.catalog} section={activeResourceSection} language={language} contentApi={TICKET_LINK.replace(/\/$/, '') + '/api/store-admin?public=1'} onBack={(event) => followPageLink(event, '/courses/')} />
         ) : activePage === '/ticket/' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} /> : <>
         <section className="hero">
           <div className="hero-inner">

@@ -1,5 +1,78 @@
 <!doctype html>
-<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Quản lý · Patrick Tech Store</title>
-<style>*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#173c34;background:#eef4f1;margin:0}main{max-width:800px;margin:4vh auto;background:white;padding:clamp(18px,4vw,42px);border-radius:14px}button,input,select,textarea{font:inherit;padding:.55rem;border:1px solid #a5bab2;border-radius:6px}button{cursor:pointer;background:#174e40;color:white}label{display:grid;gap:4px;margin:12px 0}textarea{min-height:6rem}nav,footer{display:flex;flex-wrap:wrap;gap:8px}li{margin:8px 0}a{color:#185e4c}#status{white-space:pre-line}form{margin-bottom:24px}</style>
-<main><a href="/">← Cửa hàng</a><h1>Quản lý cửa hàng</h1><form id="login"><label>Mật khẩu Admin<input id="password" type="password" autocomplete="current-password" required></label><button>Đăng nhập</button></form>
-<p role="status" id="status"></p><section id="panel" hidden><nav><button data-section="products">Sản phẩm</button><button data-section="documents">Tài liệu</button><button data-section="tickets">Ticket</button><button id="logout">Đăng xuất</button></nav><h2 id="heading"></h2><button id="add">Thêm mới</button><ul id="rows"></ul><form id="editor" hidden><div id="fields"></div><footer><button>Lưu</button><button type="button" id="cancel">Hủy</button><button type="button" id="remove">Xóa</button></footer></form></section></main><script type="module" src="./admin.js"></script></html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Quản lý cửa hàng · Patrick Tech Store</title>
+  <link rel="icon" type="image/svg+xml" href="/patrick-tech-media-icon.svg">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><img src="/patrick-tech-media-icon.svg" alt="" width="32" height="32"> Patrick Tech Store</a>
+      <button class="button secondary" id="logout" type="button" hidden>Đăng xuất</button>
+    </div>
+  </header>
+  <main>
+    <h1>Quản lý cửa hàng</h1>
+    <form id="login" class="surface login">
+      <h2>Đăng nhập quản trị</h2>
+      <label for="password">Mật khẩu</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button class="button primary" id="login-submit">Đăng nhập</button>
+      <p class="form-message" id="login-status" role="status"></p>
+    </form>
+
+    <section id="panel" hidden aria-label="Bảng quản lý">
+      <div class="admin-nav" role="group" aria-label="Chọn mục quản lý">
+        <button type="button" data-section="products" aria-pressed="true" aria-controls="workspace">Sản phẩm</button>
+        <button type="button" data-section="documents" aria-pressed="false" aria-controls="workspace">Tài liệu</button>
+        <button type="button" data-section="tickets" aria-pressed="false" aria-controls="workspace">Ticket hỗ trợ</button>
+      </div>
+      <div id="workspace" class="surface" aria-labelledby="heading">
+        <div class="workspace-header">
+          <h2 id="heading">Sản phẩm</h2>
+          <div class="actions">
+            <button class="button secondary" id="reload" type="button">Tải lại</button>
+            <button class="button primary" id="add" type="button" disabled>Thêm mới</button>
+          </div>
+        </div>
+        <p class="notice" id="status" role="status"></p>
+        <div class="filters" id="filters" hidden>
+          <label class="search-field" for="search">Tìm kiếm
+            <input id="search" type="search" placeholder="Nhập tên, mã hoặc chủ đề…">
+          </label>
+          <label id="document-filter" for="collection" hidden>Danh mục
+            <select id="collection">
+              <option value="">Tất cả tài liệu</option>
+              <option value="guides">Hướng dẫn và quy tắc</option>
+              <option value="courses">Khóa học của Patrick Tech</option>
+            </select>
+          </label>
+        </div>
+        <p id="count" class="count" aria-live="polite" hidden></p>
+        <ul class="rows" id="rows"></ul>
+        <p id="empty" class="empty" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="editor-title">
+    <form id="editor">
+      <h2 id="editor-title"></h2>
+      <div id="fields"></div>
+      <p class="form-message" id="editor-status" role="status"></p>
+      <div class="dialog-actions">
+        <button class="button danger" id="remove" type="button">Xóa</button>
+        <div class="actions">
+          <button class="button secondary" id="cancel" type="button">Hủy</button>
+          <button class="button primary" id="save" type="submit">Lưu</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

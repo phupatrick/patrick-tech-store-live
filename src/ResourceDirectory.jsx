@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, CirclePlay, FileText, FolderOpen, Headphones, Search } from 'lucide-react';
 
 const copy = {
   vi: {
@@ -14,6 +15,9 @@ const copy = {
     open: 'Mở trên Drive',
     source: 'Thư mục gốc trên Drive',
     close: 'Đóng',
+    play: 'Phát trên Drive',
+    types: { all: 'Tất cả', reading: 'Tài liệu', video: 'Video', audio: 'Âm thanh' },
+    filter: 'Lọc theo định dạng',
     kinds: { document: 'Tài liệu', pdf: 'PDF', video: 'Video', audio: 'Âm thanh', image: 'Hình ảnh', archive: 'Tệp nén', file: 'Tệp' },
   },
   en: {
@@ -29,13 +33,17 @@ const copy = {
     open: 'Open in Drive',
     source: 'Original Drive folder',
     close: 'Close',
+    play: 'Play in Drive',
+    types: { all: 'All', reading: 'Documents', video: 'Video', audio: 'Audio' },
+    filter: 'Filter by format',
     kinds: { document: 'Document', pdf: 'PDF', video: 'Video', audio: 'Audio', image: 'Image', archive: 'Archive', file: 'File' },
   },
 };
 
 const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
-const previewKinds = new Set(['document', 'pdf', 'video', 'audio', 'image']);
+const previewKinds = new Set(['document', 'pdf', 'audio', 'image']);
 const itemOrder = (item) => item.note ? 0 : item.kind === 'folder' ? 1 : 2;
+const matchType = (item, type) => type === 'all' || (type === 'reading' ? ['document', 'pdf'].includes(item.kind) : item.kind === type);
 
 const normalize = (text) => text.normalize('NFD')
   .replace(/\p{Diacritic}/gu, '')
@@ -43,13 +51,19 @@ const normalize = (text) => text.normalize('NFD')
   .replace(/đ/g, 'd')
   .trim();
 
-function prepareItems(items, parents = []) {
+function prepareItems(items, overrides, parents = []) {
   return [...items]
+    .filter((item) => item.kind === 'folder' || !overrides.get(item.id)?.removed)
+    .map((item) => {
+      if (item.kind === 'folder') return item;
+      const content = overrides.get(item.id)?.content;
+      return content ? { ...item, name: content.title || item.name, description: content.description } : item;
+    })
     .sort((a, b) => itemOrder(a) - itemOrder(b) || collator.compare(a.name, b.name))
     .map((item) => {
       if (item.kind !== 'folder') return { ...item, path: parents.join(' / '), count: 1 };
 
-      const children = prepareItems(item.items, [...parents, item.name]);
+      const children = prepareItems(item.items, overrides, [...parents, item.name]);
       return { ...item, items: children, count: children.reduce((sum, child) => sum + child.count, 0) };
     });
 }
@@ -59,12 +73,20 @@ function flattenFiles(items) {
 }
 
 function FileRow({ item, showPath, t, onPreview }) {
+  const Icon = item.kind === 'video' ? CirclePlay : item.kind === 'audio' ? Headphones : FileText;
   return (
-    <li className="resource-file">
+    <li className="resource-file" data-note={item.note ? 'true' : undefined}>
+      <span className="resource-row-icon"><Icon size={19} aria-hidden="true" /></span>
       <div className="resource-file-details">
         <a href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
         <small>{t.kinds[item.kind]}{showPath && item.path ? ` · ${item.path}` : ''}</small>
+        {item.description && <p>{item.description}</p>}
       </div>
+      {item.kind === 'video' && (
+        <a className="resource-preview-button resource-play" href={item.url} target="_blank" rel="noreferrer">
+          {t.play}<span className="resource-visually-hidden"> {item.name}</span>
+        </a>
+      )}
       {previewKinds.has(item.kind) && (
         <button type="button" className="resource-preview-button" onClick={() => onPreview(item)}>
           {t.preview}<span className="resource-visually-hidden"> {item.name}</span>
@@ -81,6 +103,7 @@ function ResourceTree({ items, t, onPreview }) {
         <li className="resource-folder" key={item.id}>
           <details>
             <summary>
+              <span className="resource-row-icon"><FolderOpen size={19} aria-hidden="true" /></span>
               <span>{item.name}</span>
               <small>{t.count(item.count)}</small>
             </summary>
@@ -116,11 +139,13 @@ function FilePreview({ item, t, onClose }) {
   );
 }
 
-export function ResourceDirectory({ section, language, onBack }) {
+export function ResourceDirectory({ section, language, contentApi, onBack }) {
   const [catalog, setCatalog] = useState(null);
+  const [changes, setChanges] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
+  const [type, setType] = useState('all');
   const [selected, setSelected] = useState(null);
   const t = copy[language];
 
@@ -138,16 +163,31 @@ export function ResourceDirectory({ section, language, onBack }) {
     return () => controller.abort();
   }, [section.catalog, attempt]);
 
-  const items = useMemo(() => catalog ? prepareItems(catalog.items) : [], [catalog]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(contentApi, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]) })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (Array.isArray(data?.changes)) setChanges(data.changes.filter((change) => change.section === 'documents'));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [contentApi]);
+
+  const items = useMemo(() => catalog ? prepareItems(catalog.items, new Map(changes.map((change) => [change.id, change]))) : [], [catalog, changes]);
   const files = useMemo(() => flattenFiles(items), [items]);
   const search = normalize(query);
-  const matches = search ? files.filter((file) => normalize(`${file.name} ${file.path}`).includes(search)) : [];
+  const filtered = Boolean(search) || type !== 'all';
+  const matches = filtered
+    ? files.filter((file) => matchType(file, type) && normalize(`${file.name} ${file.path}`).includes(search))
+    : [];
 
   return (
-    <section className="content-section courses-section resource-directory" aria-labelledby="resource-directory-title">
-      <header className="resource-intro">
-        <a className="button button-text" href="/courses/" onClick={onBack}>← {t.back}</a>
+    <section className="content-section courses-section learning-page resource-directory" aria-labelledby="resource-directory-title">
+      <header className="learning-masthead">
+        <a className="learning-back" href="/courses/" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> {t.back}</a>
         <h1 id="resource-directory-title">{section.label[language]}</h1>
+        <p>{section.description[language]}</p>
       </header>
       {loadError ? (
         <div role="alert">
@@ -160,11 +200,21 @@ export function ResourceDirectory({ section, language, onBack }) {
       ) : !catalog ? <p role="status">{t.loading}</p> : (
         <>
           <div className="resource-toolbar">
-            <input type="search" aria-label={t.search} placeholder={t.search} value={query} onChange={(event) => setQuery(event.target.value)} />
-            <a href={catalog.source} target="_blank" rel="noreferrer">{t.source}</a>
+            <label className="resource-search">
+              <Search size={19} aria-hidden="true" />
+              <input type="search" aria-label={t.search} placeholder={t.search} value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+            <a href={catalog.source} target="_blank" rel="noreferrer">{t.source} <ArrowUpRight size={15} aria-hidden="true" /></a>
           </div>
-          <p className="resource-result-count" role="status">{search ? t.results(matches.length) : t.count(files.length)}</p>
-          {search ? matches.length ? (
+          <div className="resource-list-heading">
+            <div className="resource-filter" role="group" aria-label={t.filter}>
+              {Object.entries(t.types).filter(([key]) => key === 'all' || files.some((file) => matchType(file, key))).map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(key)}>{label}</button>
+              ))}
+            </div>
+            <p className="resource-result-count" role="status">{filtered ? t.results(matches.length) : t.count(files.length)}</p>
+          </div>
+          {filtered ? matches.length ? (
             <ul className="resource-tree">
               {matches.map((item, index) => <FileRow key={`${item.id}-${index}`} item={item} showPath t={t} onPreview={setSelected} />)}
             </ul>
