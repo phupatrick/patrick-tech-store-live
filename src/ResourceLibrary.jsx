@@ -36,7 +36,7 @@ function CourseCard({ course, language }) {
     <article className="course-card">
       <div className="course-card-header"><span>{course.category}</span><b>PT</b></div>
       <div className="course-card-body">
-        <h3>{title}</h3>
+        <h2 className="course-card-title">{title}</h2>
         <p>{description}</p>
         <details>
           <summary>{vi ? 'Mở bài học' : 'Open lesson'}</summary>
@@ -53,11 +53,16 @@ function CourseCard({ course, language }) {
 }
 
 export function ResourceLibrary({ language, courses, onBackToStore }) {
+  const [section, setSection] = useState('guides');
   const [category, setCategory] = useState('');
   const categories = [...new Set(courses.map((course) => course.category))];
   const selectedCategory = categories.includes(category) ? category : '';
   const visibleCourses = selectedCategory ? courses.filter((course) => course.category === selectedCategory) : courses;
   const vi = language === 'vi';
+  const sections = [
+    { id: 'guides', label: vi ? 'Hướng dẫn và quy tắc' : 'Guides and rules' },
+    { id: 'courses', label: vi ? 'Khóa học của Patrick Tech' : 'Patrick Tech courses' },
+  ];
 
   return (
     <section className="content-section courses-section" id="courses" aria-labelledby="resource-title">
@@ -68,14 +73,27 @@ export function ResourceLibrary({ language, courses, onBackToStore }) {
         <h1 id="resource-title">{vi ? 'Thư viện tài liệu' : 'Resource library'}</h1>
         <p>{vi ? 'Học liệu song ngữ và hướng dẫn sử dụng dịch vụ Patrick Tech.' : 'Bilingual study materials and guides to Patrick Tech services.'}</p>
       </header>
-      <section aria-labelledby="store-guides">
-        <div className="section-heading"><h2 id="store-guides">{vi ? 'Hướng dẫn Patrick Tech' : 'Patrick Tech guides'}</h2></div>
+      <div className="resource-options" role="group" aria-label={vi ? 'Chọn mục tài liệu' : 'Choose a resource section'}>
+        {sections.map(({ id, label }) => (
+          <button
+            key={id}
+            id={`resource-option-${id}`}
+            type="button"
+            aria-pressed={section === id}
+            aria-controls={`resource-panel-${id}`}
+            onClick={() => setSection(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <section id="resource-panel-guides" aria-labelledby="resource-option-guides" hidden={section !== 'guides'}>
         <div className="course-grid">
           {storeGuides.map((guide) => {
             const [title, description, action] = guide[language];
             return (
               <article className="course-card course-card-body" key={guide.href}>
-                <h3>{title}</h3>
+                <h2 className="course-card-title">{title}</h2>
                 <p>{description}</p>
                 <a className="button button-secondary-alt" href={guide.href}>{action}</a>
               </article>
@@ -83,8 +101,7 @@ export function ResourceLibrary({ language, courses, onBackToStore }) {
           })}
         </div>
       </section>
-      <section className="courses-section" aria-labelledby="study-materials">
-        <div className="section-heading"><h2 id="study-materials">{vi ? 'Học liệu' : 'Study materials'}</h2></div>
+      <section id="resource-panel-courses" aria-labelledby="resource-option-courses" hidden={section !== 'courses'}>
         <div className="course-filter-row" role="group" aria-label={vi ? 'Lọc học liệu' : 'Filter study materials'}>
           {['', ...categories].map((item) => (
             <button key={item} type="button" aria-pressed={selectedCategory === item} className={selectedCategory === item ? 'is-active' : ''} onClick={() => setCategory(item)}>
