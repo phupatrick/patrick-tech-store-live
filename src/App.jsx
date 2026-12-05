@@ -36,6 +36,15 @@ const copy = {
     loadingProducts: 'Đang tải sản phẩm, quý khách vui lòng đợi!',
     catalogError: 'Chưa tải được danh mục mới nhất. Vui lòng tải lại trang hoặc liên hệ qua Zalo.',
     footer: 'Nơi giao dịch tài nguyên số gọn gàng, minh bạch.',
+    footerShop: 'Cửa hàng',
+    footerProducts: 'Danh mục sản phẩm',
+    footerResources: 'Thư viện tài liệu',
+    footerSupport: 'Hỗ trợ khách hàng',
+    footerContact: 'Liên hệ Patrick Tech Media',
+    footerCompany: 'Patrick Tech Media',
+    footerAbout: 'Giới thiệu',
+    footerPrivacy: 'Quyền riêng tư',
+    footerTerms: 'Điều khoản sử dụng',
     saved: 'sản phẩm đã lưu',
     buyNow: 'Mua ngay',
     viewDescription: '\u004d\u00f4 t\u1ea3',
@@ -107,6 +116,15 @@ const copy = {
     loadingProducts: 'Loading products, please wait!',
     catalogError: 'The latest catalog could not be loaded. Reload the page or contact us on Zalo.',
     footer: 'A clear marketplace for digital resources.',
+    footerShop: 'Store',
+    footerProducts: 'Product catalog',
+    footerResources: 'Resource library',
+    footerSupport: 'Customer support',
+    footerContact: 'Contact Patrick Tech Media',
+    footerCompany: 'Patrick Tech Media',
+    footerAbout: 'About',
+    footerPrivacy: 'Privacy',
+    footerTerms: 'Terms of use',
     saved: 'saved products',
     buyNow: 'Buy now',
     viewDescription: 'Description',
@@ -324,6 +342,50 @@ function Logo({ onClick }) {
       <img src="/patrick-tech-media-icon.svg" alt="" />
       <span>Patrick Tech Store</span>
     </a>
+  );
+}
+
+function StoreFooter({ language, saved, onHome, onNavigate }) {
+  const t = copy[language];
+  const media = `https://patricktechmedia.com/${language}`;
+
+  return (
+    <footer className="store-footer">
+      <div className="store-footer-grid">
+        <div className="store-footer-brand">
+          <Logo onClick={onHome} />
+          <p>{t.footer}</p>
+        </div>
+        <section>
+          <h2>{t.footerShop}</h2>
+          <ul>
+            <li><a href="/#products">{t.footerProducts}</a></li>
+            <li><a href="/courses/" onClick={(event) => onNavigate(event, '/courses/')}>{t.footerResources}</a></li>
+          </ul>
+        </section>
+        <section>
+          <h2>{t.footerSupport}</h2>
+          <ul>
+            <li><a href="/ticket/" onClick={(event) => onNavigate(event, '/ticket/')}>{t.supportWarranty}</a></li>
+            <li><a href={ZALO_LINK}>{t.zalo}</a></li>
+            <li><a href={TELEGRAM_LINK}>{t.telegram}</a></li>
+          </ul>
+        </section>
+        <section>
+          <h2>{t.footerCompany}</h2>
+          <ul>
+            <li><a href={`${media}/about/`}>{t.footerAbout}</a></li>
+            <li><a href={`${media}/contact/`}>{t.footerContact}</a></li>
+            <li><a href={`${media}/privacy/`}>{t.footerPrivacy}</a></li>
+            <li><a href={`${media}/terms/`}>{t.footerTerms}</a></li>
+          </ul>
+        </section>
+      </div>
+      <div className="store-footer-bottom">
+        <small>© 2020 Patrick Tech Media</small>
+        {saved > 0 && <small>{saved} {t.saved}</small>}
+      </div>
+    </footer>
   );
 }
 
@@ -548,6 +610,11 @@ export default function App() {
       return;
     }
 
+    if (page === '/ticket/') {
+      openTicketPage();
+      return;
+    }
+
     selectPage(page);
   };
 
@@ -761,11 +828,7 @@ export default function App() {
         </>}
       </main>
 
-      <footer>
-        <Logo onClick={goToStore} />
-        <p>{t.footer}</p>
-        <span>{saved ? `${saved} ${t.saved}` : '© 2020 patricktechmedia.com'}</span>
-      </footer>
+      <StoreFooter language={language} saved={saved} onHome={goToStore} onNavigate={followPageLink} />
 
       {notice && <div className="toast">{notice}</div>}
 
