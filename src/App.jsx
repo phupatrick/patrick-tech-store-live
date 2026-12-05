@@ -13,8 +13,7 @@ const categories = {
   en: ['Premium Accounts', 'API Keys & AI', 'Social Growth', 'Code, Tools & Software'],
 };
 
-import baseCourses from '../public/library.json';
-import { ResourceLibrary } from './ResourceLibrary.jsx';
+import { ResourceLibrary, resourceSections } from './ResourceLibrary.jsx';
 
 const copy = {
   vi: {
@@ -454,8 +453,10 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
 const normalizeSearch = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
 
 function pageFromLocation() {
-  const path = window.location.pathname.replace(/\/$/, '');
-  return path === '/courses' ? 'courses' : path === '/ticket' ? 'ticket' : 'store';
+  const path = window.location.pathname.replace(/\/+$/, '') + '/';
+  return path === '/courses/' || path === '/ticket/' || resourceSections.some((section) => section.href === path)
+    ? path
+    : '/';
 }
 
 export default function App() {
@@ -464,8 +465,7 @@ export default function App() {
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
   const [saved, setSaved] = useState(0);
-    const [products, setProducts] = useState([]);
-  const [library, setLibrary] = useState(baseCourses);
+  const [products, setProducts] = useState([]);
   const [catalogStatus, setCatalogStatus] = useState('loading');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activePage, setActivePage] = useState(pageFromLocation);
@@ -475,7 +475,8 @@ export default function App() {
   const [ticketProductTitle, setTicketProductTitle] = useState(() => new URLSearchParams(window.location.search).get('product') || '');
 
   const t = copy[language];
-  const isLibraryPage = activePage === 'courses';
+  const isLibraryPage = activePage === '/courses/';
+  const activeResourceSection = resourceSections.find((section) => section.href === activePage);
   const localizedProducts = useMemo(() => products.map((product) => ({
     ...product,
     title: language === 'en'
@@ -511,9 +512,11 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    const libraryTitle = language === 'vi' ? 'Thư viện tài liệu' : 'Resource library';
-    document.title = isLibraryPage ? `${libraryTitle} | Patrick Tech Store` : 'Patrick Tech Store';
-  }, [isLibraryPage, language]);
+    const pageTitle = isLibraryPage
+      ? (language === 'vi' ? 'Thư viện tài liệu' : 'Resource library')
+      : activeResourceSection?.label[language];
+    document.title = pageTitle ? `${pageTitle} | Patrick Tech Store` : 'Patrick Tech Store';
+  }, [activeResourceSection, isLibraryPage, language]);
 
   const showNotice = (message) => {
     setNotice(message);
@@ -532,7 +535,7 @@ export default function App() {
 
   const selectPage = (page) => {
     setActivePage(page);
-    window.history.pushState({}, '', page === 'courses' ? '/courses/' : '/');
+    window.history.pushState({}, '', page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -548,7 +551,7 @@ export default function App() {
     selectPage(page);
   };
 
-  const goToStore = (event) => followPageLink(event, 'store');
+  const goToStore = (event) => followPageLink(event, '/');
 
   const submitTicket = async (event) => {
     event.preventDefault();
@@ -607,7 +610,7 @@ export default function App() {
     setSelectedProduct(product);
     setTicketProductTitle(title);
     setTicketCode('');
-    setActivePage('ticket');
+    setActivePage('/ticket/');
     window.history.pushState({}, '', title ? `/ticket/?product=${encodeURIComponent(title)}` : '/ticket/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -628,17 +631,13 @@ export default function App() {
             if (response.ok) {
               const {changes} = await response.json();
               const items = new Map(data.products.map(p => [String(p.id), p]));
-              const docs = new Map(baseCourses.map(c => [c.category,c]));
               for (const {section,id,content,removed} of changes) {
                 if (section === 'products') {
                   if (removed) items.delete(id);
                   else items.set(id, {...items.get(id), ...content, id});
-                } else if (section === 'documents') {
-                  if (removed) docs.delete(id);
-                  else docs.set(id, {...docs.get(id),category:id,vi:content.title,en:docs.get(id)?.en || content.title,viText:content.description,enText:docs.get(id)?.enText || content.description,viLessons:docs.get(id)?.viLessons || [],enLessons:docs.get(id)?.enLessons || []});
                 }
               }
-              if (active) {setProducts([...items.values()].map(normalizeProduct));setLibrary([...docs.values()]);}
+              if (active) setProducts([...items.values()].map(normalizeProduct));
             }
           } catch { /* Danh mục Zalo vẫn dùng được khi dịch vụ quản trị tạm ngưng. */ }
           setCatalogStatus('ready');
@@ -668,7 +667,7 @@ export default function App() {
           <Logo onClick={goToStore} />
           <div className="nav-actions">
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
-            <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, 'courses')}>{language === 'vi' ? 'Tài liệu' : 'Resources'}</a>
+            <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>{language === 'vi' ? 'Tài liệu' : 'Resources'}</a>
             <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             <button className="language-button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}>{t.language}</button>
             
@@ -676,10 +675,10 @@ export default function App() {
         </div>
       </header>
 
-      <main>
+      <main className={activeResourceSection ? 'resource-empty-page' : undefined}>
         {isLibraryPage ? (
-          <ResourceLibrary language={language} courses={library} onBackToStore={goToStore} />
-        ) : activePage === 'ticket' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('store')} /> : <>
+          <ResourceLibrary language={language} onBackToStore={goToStore} onOpenSection={followPageLink} />
+        ) : activeResourceSection ? null : activePage === '/ticket/' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} /> : <>
         <section className="hero">
           <div className="hero-inner">
             <div className="hero-copy">

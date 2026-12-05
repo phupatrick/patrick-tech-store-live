@@ -10,7 +10,7 @@ export default defineConfig({
       name: 'pages-route-entries',
       async closeBundle() {
         const root = resolve('dist');
-        for (const route of ['courses', 'ticket']) {
+        for (const route of ['courses', 'courses/guides', 'courses/patrick-tech', 'ticket']) {
           const directory = resolve(root, route);
           await mkdir(directory, { recursive: true });
           await copyFile(resolve(root, 'index.html'), resolve(directory, 'index.html'));
