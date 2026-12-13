@@ -33,6 +33,10 @@ create table if not exists store_wheel.spins (
         and contact is not null and promo_code is not null and claimed_at is not null))
 );
 
+alter table store_wheel.settings enable row level security;
+alter table store_wheel.prizes enable row level security;
+alter table store_wheel.spins enable row level security;
+
 create index if not exists wheel_pending_expiry on store_wheel.spins (expires_at) where claimed_at is null;
 create index if not exists wheel_recent_claims on store_wheel.spins (claimed_at desc) where claimed_at is not null;
 
