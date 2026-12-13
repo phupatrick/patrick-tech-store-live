@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 
 import { cleanEnglishDescription } from './utils/translationDictionary';
+import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
 
 const ZALO_LINK = 'https://zalo.me/0933684560';
 const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
@@ -518,7 +519,7 @@ const normalizeSearch = text => text.toLowerCase().normalize('NFD').replace(/[\u
 
 function pageFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '') + '/';
-  return path === '/courses/' || path === '/ticket/' || resourceSections.some((section) => section.href === path)
+  return path === '/courses/' || path === '/ticket/' || path === luckyWheelPath || resourceSections.some((section) => section.href === path)
     ? path
     : '/';
 }
@@ -578,9 +579,9 @@ export default function App() {
     document.documentElement.lang = language;
     const pageTitle = isLibraryPage
       ? (language === 'vi' ? 'Thư viện tài liệu' : 'Resource library')
-      : activeResourceSection?.label[language];
+      : activePage === luckyWheelPath ? luckyWheelTitle[language] : activeResourceSection?.label[language];
     document.title = pageTitle ? `${pageTitle} | Patrick Tech Store` : 'Patrick Tech Store';
-  }, [activeResourceSection, isLibraryPage, language]);
+  }, [activePage, activeResourceSection, isLibraryPage, language]);
 
   const showNotice = (message) => {
     setNotice(message);
@@ -747,11 +748,14 @@ export default function App() {
       </header>
 
       <main>
-        {isLibraryPage ? (
+        {activePage === luckyWheelPath ? (
+          <LuckyWheelPage language={language} onNavigate={followPageLink} zaloLink={ZALO_LINK} telegramLink={TELEGRAM_LINK} />
+        ) : isLibraryPage ? (
           <ResourceLibrary language={language} onBackToStore={goToStore} onOpenSection={followPageLink} />
         ) : activeResourceSection ? (
           <ResourceDirectory key={activeResourceSection.catalog} section={activeResourceSection} language={language} contentApi={TICKET_LINK.replace(/\/$/, '') + '/api/store-admin?public=1'} onBack={(event) => followPageLink(event, '/courses/')} />
         ) : activePage === '/ticket/' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} /> : <>
+        <LuckyWheelBanner language={language} onNavigate={followPageLink} />
         <section className="hero">
           <div className="hero-inner">
             <div className="hero-copy">

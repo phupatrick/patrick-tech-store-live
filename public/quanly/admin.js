@@ -3,11 +3,12 @@ const apikey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const api = 'https://telegram-ticket-system.vercel.app/api/store-admin';
 
 const el = (id) => document.getElementById(id);
-const labels = { products: 'Sản phẩm', documents: 'Tài liệu', tickets: 'Ticket hỗ trợ' };
+const labels = { products: 'Sản phẩm', documents: 'Tài liệu', tickets: 'Ticket hỗ trợ', wheel: 'Vòng quay trúng thưởng' };
 const sectionHelp = {
   products: 'Thay đổi giá và mô tả sẽ hiển thị trên cửa hàng.',
   documents: 'Tìm theo tên hoặc thư viện để sửa tên hiển thị và ghi chú.',
   tickets: 'Tìm theo mã hoặc tên khách hàng, rồi lọc theo trạng thái xử lý.',
+  wheel: 'Bật vòng quay trên trang chủ, cập nhật số quà và đối chiếu mã khách gửi.',
 };
 const searchHints = { products: 'Tên sản phẩm…', documents: 'Tên hoặc chủ đề…', tickets: 'Mã hoặc tên khách…' };
 const collections = { guides: 'Hướng dẫn và quy tắc', courses: 'Khóa học của Patrick Tech' };
@@ -54,6 +55,7 @@ function endSession(message = '') {
   rows = [];
   editable = false;
   el('rows').replaceChildren();
+  clearWheelPanel();
   el('fields').replaceChildren();
   resetFilters();
   el('panel').hidden = true;
@@ -243,6 +245,129 @@ function showRows(data, canWrite, message, tone = '') {
   renderRows();
 }
 
+const wheelMethods = { zalo: 'Zalo', telegram: 'Telegram', email: 'Email' };
+
+function requestWheelAdmin(values, signal) {
+  return request(auth.replace('/auth/v1', '/rest/v1/rpc/store_wheel_admin'), {
+    method: 'POST',
+    headers: { apikey, ...adminHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(values),
+    signal,
+  });
+}
+
+function clearWheelPanel() {
+  el('wheel-admin').hidden = true;
+  el('wheel-inventory').replaceChildren();
+  el('wheel-claims').replaceChildren();
+  el('wheel-add').reset();
+  el('wheel-search').reset();
+  delete el('wheel-add').dataset.prizeId;
+}
+
+function renderWheelPanel(data, code = '') {
+  el('wheel-state').textContent = data.enabled ? 'Đang bật vòng quay' : 'Đang tắt vòng quay';
+  el('wheel-toggle').textContent = data.enabled ? 'Tắt vòng quay' : 'Bật vòng quay';
+  el('wheel-toggle').onclick = () => changeWheel({ p_action: 'toggle', p_enabled: !data.enabled });
+
+  el('wheel-inventory').replaceChildren(...data.prizes.map((prize) => {
+    const item = node('li', undefined, 'record');
+    const title = node('strong', prize.title, 'record-text');
+    const form = node('form', undefined, 'wheel-stock');
+    const input = node('input');
+    input.type = 'number';
+    input.min = '0';
+    input.max = '1000000';
+    input.step = '1';
+    input.required = true;
+    input.value = prize.remaining;
+    input.setAttribute('aria-label', 'Số lượng còn lại của ' + prize.title);
+    const button = node('button', 'Lưu số lượng', 'button secondary');
+    form.append(input, button);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      void changeWheel({
+        p_action: 'stock',
+        p_id: prize.id,
+        p_quantity: input.valueAsNumber,
+        p_expected: prize.remaining,
+      });
+    };
+    item.append(title, form);
+    return item;
+  }));
+
+  el('wheel-claim-result').textContent = code
+    ? (data.claims.length ? 'Tìm thấy phiếu.' : 'Không tìm thấy mã khuyến mãi này.')
+    : (data.claims.length ? 'Hiển thị tối đa 30 phiếu gần nhất.' : 'Chưa có phiếu nhận quà.');
+  el('wheel-claims').replaceChildren(...data.claims.map((claim) => {
+    const item = node('li', undefined, 'record');
+    const details = node('div', undefined, 'record-text');
+    const time = new Date(claim.claimed_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    details.append(
+      node('strong', claim.code, 'ticket-code'),
+      node('small', claim.title),
+      node('small', wheelMethods[claim.method] + ' · ' + claim.contact),
+      node('small', time),
+    );
+    item.append(details);
+    return item;
+  }));
+  el('wheel-admin').hidden = false;
+}
+
+async function changeWheel(values) {
+  if (!token || section !== 'wheel' || el('wheel-controls').disabled) return;
+  const session = token;
+  const view = activeLoad;
+  const code = el('wheel-search').elements.namedItem('code').value.trim();
+  el('wheel-controls').disabled = true;
+  el('reload').disabled = true;
+  setStatus('Đang xử lý…');
+  try {
+    const data = await requestWheelAdmin({ ...values, p_code: code }, view?.signal);
+    if (token !== session || section !== 'wheel' || activeLoad !== view) return;
+    if (data.status === 'conflict') {
+      await load('Số lượng đã thay đổi. Hãy kiểm tra số còn lại trước khi lưu.');
+    } else if (data.status !== 'ok') {
+      setStatus('Kiểm tra lại tên hoặc số lượng phần quà.', 'warning');
+    } else {
+      if (values.p_action === 'add') {
+        el('wheel-add').reset();
+        delete el('wheel-add').dataset.prizeId;
+      }
+      renderWheelPanel(data, code);
+      setStatus(values.p_action === 'read' ? '' : 'Đã lưu thay đổi.', 'success');
+    }
+  } catch (error) {
+    if (token === session && section === 'wheel' && activeLoad === view && !sessionError(error)) {
+      setStatus('Chưa xác nhận được thay đổi. Hãy thử lại hoặc bấm Tải lại.', 'warning');
+    }
+  } finally {
+    if (token === session && section === 'wheel' && activeLoad === view) {
+      el('wheel-controls').disabled = false;
+      el('reload').disabled = false;
+    }
+  }
+}
+
+el('wheel-add').onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = new FormData(form);
+  form.dataset.prizeId ||= crypto.randomUUID();
+  void changeWheel({
+    p_action: 'add',
+    p_id: form.dataset.prizeId,
+    p_title: fields.get('title'),
+    p_quantity: Number(fields.get('quantity')),
+  });
+};
+el('wheel-search').onsubmit = (event) => {
+  event.preventDefault();
+  void changeWheel({ p_action: 'read' });
+};
+
 function sessionError(error) {
   if (error.status !== 401 && error.status !== 403) return false;
   endSession(error.status === 401 ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : 'Tài khoản này không còn quyền quản trị.');
@@ -259,14 +384,16 @@ async function load(successMessage = '') {
 
   el('heading').textContent = labels[selected];
   el('section-help').textContent = sectionHelp[selected];
-  el('search').placeholder = searchHints[selected];
+  el('search').placeholder = searchHints[selected] || '';
   for (const tab of document.querySelectorAll('[data-section]')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.section === selected));
   }
-  el('add').hidden = selected === 'documents';
+  el('add').hidden = selected === 'documents' || selected === 'wheel';
   el('add').textContent = selected === 'tickets' ? 'Tạo ticket' : 'Thêm sản phẩm';
   el('add').disabled = true;
   el('reload').disabled = true;
+  if (selected !== 'wheel') clearWheelPanel();
+  el('wheel-controls').disabled = true;
   el('filters').hidden = true;
   el('document-filter').hidden = selected !== 'documents';
   el('ticket-filter').hidden = selected !== 'tickets';
@@ -279,6 +406,16 @@ async function load(successMessage = '') {
   setStatus('Đang tải ' + labels[selected].toLowerCase() + '…');
 
   try {
+    if (selected === 'wheel') {
+      const code = el('wheel-search').elements.namedItem('code').value.trim();
+      const data = await requestWheelAdmin({ p_code: code }, signal);
+      if (signal.aborted) return;
+      renderWheelPanel(data, code);
+      el('wheel-controls').disabled = false;
+      setStatus(successMessage, successMessage ? 'warning' : '');
+      return;
+    }
+
     if (selected === 'tickets') {
       const data = await request(api + '?section=tickets', { headers: adminHeaders(), signal });
       if (signal.aborted) return;
@@ -309,6 +446,7 @@ async function load(successMessage = '') {
     if (signal.aborted || sessionError(error)) return;
     const errorMessage = selected === 'tickets'
       ? 'Chưa tải được ticket từ máy chủ. Bấm Tải lại để thử lại.'
+      : selected === 'wheel' ? 'Chưa tải được vòng quay. Bấm Tải lại để thử lại.'
       : 'Chưa tải được danh mục đã phát hành. Bấm Tải lại để thử lại.';
     setStatus([successMessage, errorMessage].filter(Boolean).join(' '), 'warning');
   } finally {

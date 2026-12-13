@@ -123,9 +123,22 @@ dialog::backdrop { background: #102b2377; }
 .dialog-actions { padding: 12px clamp(16px, 4vw, 26px); border-top: 1px solid var(--line); }
 .dialog-actions .actions { margin-inline-start: auto; }
 
+.wheel-admin fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.wheel-admin h3 { margin: 0 0 12px; font-size: 1.04rem; }
+.wheel-admin section { margin-top: 22px; }
+.wheel-switch { border-top: 0; background: var(--green-soft); padding: 10px 12px; border-radius: 8px; }
+.wheel-switch p { margin: 0; }
+.wheel-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.wheel-fields label:first-child { flex: 1 1 155px; min-width: 0; }
+#wheel-add label:nth-child(2) { width: 104px; }
+.wheel-stock { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.wheel-stock input { width: 90px; }
+#wheel-inventory .record { flex-wrap: wrap; }
+#wheel-claims .record { justify-content: flex-start; }
+
 @media (max-width: 700px) {
   #panel { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .admin-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-nav button { padding-inline: 5px; text-align: center; }
 }
 

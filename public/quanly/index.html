@@ -30,6 +30,7 @@
         <button type="button" data-section="products" aria-pressed="true" aria-controls="workspace">Sản phẩm</button>
         <button type="button" data-section="documents" aria-pressed="false" aria-controls="workspace">Tài liệu</button>
         <button type="button" data-section="tickets" aria-pressed="false" aria-controls="workspace">Ticket hỗ trợ</button>
+        <button type="button" data-section="wheel" aria-pressed="false" aria-controls="workspace">Vòng quay</button>
       </nav>
       <div id="workspace" class="surface" aria-labelledby="heading">
         <div class="workspace-header">
@@ -43,6 +44,32 @@
           </div>
         </div>
         <p class="notice" id="status" role="status" aria-atomic="true"></p>
+        <div id="wheel-admin" class="wheel-admin" hidden>
+          <fieldset id="wheel-controls" disabled>
+            <div class="record wheel-switch">
+              <p><strong>Trang chủ</strong><br><span id="wheel-state"></span></p>
+              <button class="button secondary" id="wheel-toggle" type="button"></button>
+            </div>
+            <section aria-labelledby="wheel-prizes-title">
+              <h3 id="wheel-prizes-title">Phần quà</h3>
+              <form id="wheel-add" class="wheel-fields">
+                <label>Tên phần quà <input name="title" maxlength="100" required></label>
+                <label>Số lượng <input name="quantity" type="number" min="1" max="1000000" step="1" value="1" required></label>
+                <button class="button primary" type="submit">Thêm quà</button>
+              </form>
+              <ul class="rows" id="wheel-inventory"></ul>
+            </section>
+            <section aria-labelledby="wheel-claims-title">
+              <h3 id="wheel-claims-title">Phiếu nhận quà</h3>
+              <form id="wheel-search" class="wheel-fields wheel-lookup">
+                <label>Mã khuyến mãi <input name="code" spellcheck="false" maxlength="19" placeholder="KM-…"></label>
+                <button class="button secondary" type="submit">Tra cứu</button>
+              </form>
+              <p class="count" id="wheel-claim-result" aria-live="polite"></p>
+              <ul class="rows" id="wheel-claims"></ul>
+            </section>
+          </fieldset>
+        </div>
         <div class="filters" id="filters" hidden>
           <label class="search-field" for="search">Tìm kiếm
             <input id="search" type="search" placeholder="Nhập tên, mã hoặc chủ đề…">
