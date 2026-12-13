@@ -33,6 +33,10 @@ create table if not exists store_wheel.spins (
         and contact is not null and promo_code is not null and claimed_at is not null))
 );
 
+alter table store_wheel.prizes
+  add column if not exists revision integer not null default 0,
+  add column if not exists archived_at timestamptz;
+
 alter table store_wheel.settings enable row level security;
 alter table store_wheel.prizes enable row level security;
 alter table store_wheel.spins enable row level security;
@@ -62,7 +66,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       select jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'remaining', p.remaining)
         order by p.created_at, p.id)
       from store_wheel.prizes p
-      where config.enabled and p.remaining > 0
+      where config.enabled and p.remaining > 0 and p.archived_at is null
     ), '[]'::jsonb),
     'result', (select store_wheel.result(s) from store_wheel.spins s where s.token = p_token)
   )
@@ -100,7 +104,8 @@ begin
     order by expires_at limit 100 for update skip locked
   );
 
-  select * into prize from store_wheel.prizes where remaining > 0 order by random() limit 1;
+  select * into prize from store_wheel.prizes
+    where remaining > 0 and archived_at is null order by random() limit 1;
   if not found then
     return jsonb_build_object('status', 'empty');
   end if;
@@ -160,8 +165,9 @@ begin
     return jsonb_build_object('status', 'duplicate');
   end if;
 
-  select remaining into stock from store_wheel.prizes where id = entry.prize_id for update;
-  if stock <= 0 then
+  select remaining into stock from store_wheel.prizes
+    where id = entry.prize_id and archived_at is null for update;
+  if not found or stock <= 0 then
     delete from store_wheel.spins where token = p_token;
     return jsonb_build_object('status', 'sold_out');
   end if;
@@ -171,7 +177,7 @@ begin
       set contact_method = p_method, contact = contact_value, claimed_at = now(),
           promo_code = 'KM-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16))
       where token = p_token returning * into entry;
-    update store_wheel.prizes set remaining = remaining - 1 where id = entry.prize_id;
+    update store_wheel.prizes set remaining = remaining - 1, revision = revision + 1 where id = entry.prize_id;
   exception when unique_violation then
     if exists (
       select 1 from store_wheel.spins where contact_method = p_method and contact = contact_value
@@ -214,8 +220,31 @@ begin
       if p_id is null or p_expected is null or p_quantity is null or p_quantity not between 0 and 1000000 then
         return jsonb_build_object('status', 'invalid');
       end if;
-      update store_wheel.prizes set remaining = p_quantity where id = p_id and remaining = p_expected;
+      update store_wheel.prizes set remaining = p_quantity, revision = revision + 1
+        where id = p_id and remaining = p_expected and archived_at is null;
       if not found then
+        return jsonb_build_object('status', 'conflict');
+      end if;
+    when 'edit' then
+      p_title := nullif(btrim(p_title), '');
+      if p_id is null or p_expected is null or p_title is null or char_length(p_title) > 100
+        or p_quantity is null or p_quantity not between 0 and 1000000 then
+        return jsonb_build_object('status', 'invalid');
+      end if;
+      update store_wheel.prizes set title = p_title, remaining = p_quantity, revision = revision + 1
+        where id = p_id and revision = p_expected and archived_at is null;
+      if not found then
+        return jsonb_build_object('status', 'conflict');
+      end if;
+    when 'remove' then
+      if p_id is null or p_expected is null then
+        return jsonb_build_object('status', 'invalid');
+      end if;
+      update store_wheel.prizes set archived_at = now(), revision = revision + 1
+        where id = p_id and revision = p_expected and archived_at is null;
+      if not found and not exists (
+        select 1 from store_wheel.prizes where id = p_id and archived_at is not null
+      ) then
         return jsonb_build_object('status', 'conflict');
       end if;
     else
@@ -226,9 +255,11 @@ begin
     'status', 'ok',
     'enabled', (select enabled from store_wheel.settings where singleton),
     'prizes', coalesce((
-      select jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'remaining', p.remaining)
-        order by p.created_at, p.id)
+      select jsonb_agg(jsonb_build_object(
+          'id', p.id, 'title', p.title, 'remaining', p.remaining, 'revision', p.revision
+        ) order by p.created_at, p.id)
       from store_wheel.prizes p
+      where p.archived_at is null
     ), '[]'::jsonb),
     'claims', coalesce((
       select jsonb_agg(to_jsonb(recent) order by recent.claimed_at desc)

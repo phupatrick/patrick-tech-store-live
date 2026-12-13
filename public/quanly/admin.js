@@ -8,7 +8,7 @@ const sectionHelp = {
   products: 'Thay đổi giá và mô tả sẽ hiển thị trên cửa hàng.',
   documents: 'Tìm theo tên hoặc thư viện để sửa tên hiển thị và ghi chú.',
   tickets: 'Tìm theo mã hoặc tên khách hàng, rồi lọc theo trạng thái xử lý.',
-  wheel: 'Bật vòng quay trên trang chủ, cập nhật số quà và đối chiếu mã khách gửi.',
+  wheel: 'Bật vòng quay trên trang chủ, quản lý phần quà và đối chiếu mã khách gửi.',
 };
 const searchHints = { products: 'Tên sản phẩm…', documents: 'Tên hoặc chủ đề…', tickets: 'Mã hoặc tên khách…' };
 const collections = { guides: 'Hướng dẫn và quy tắc', courses: 'Khóa học của Patrick Tech' };
@@ -272,28 +272,26 @@ function renderWheelPanel(data, code = '') {
 
   el('wheel-inventory').replaceChildren(...data.prizes.map((prize) => {
     const item = node('li', undefined, 'record');
-    const title = node('strong', prize.title, 'record-text');
-    const form = node('form', undefined, 'wheel-stock');
-    const input = node('input');
-    input.type = 'number';
-    input.min = '0';
-    input.max = '1000000';
-    input.step = '1';
-    input.required = true;
-    input.value = prize.remaining;
-    input.setAttribute('aria-label', 'Số lượng còn lại của ' + prize.title);
-    const button = node('button', 'Lưu số lượng', 'button secondary');
-    form.append(input, button);
-    form.onsubmit = (event) => {
-      event.preventDefault();
-      void changeWheel({
-        p_action: 'stock',
-        p_id: prize.id,
-        p_quantity: input.valueAsNumber,
-        p_expected: prize.remaining,
-      });
+    const details = node('div', undefined, 'record-text');
+    details.append(node('strong', prize.title), node('small', 'Còn lại ' + number.format(prize.remaining)));
+
+    const actions = node('div', undefined, 'actions');
+    const editButton = node('button', 'Sửa', 'button secondary');
+    editButton.type = 'button';
+    editButton.dataset.recordId = prize.id;
+    editButton.setAttribute('aria-label', 'Sửa phần quà ' + prize.title);
+    editButton.onclick = () => edit(prize);
+
+    const removeButton = node('button', 'Xóa', 'button danger');
+    removeButton.type = 'button';
+    removeButton.setAttribute('aria-label', 'Xóa phần quà ' + prize.title);
+    removeButton.onclick = () => {
+      if (!confirm('Xóa phần quà “' + prize.title + '” khỏi vòng quay? Phiếu đã cấp vẫn tra cứu được.')) return;
+      void changeWheel({ p_action: 'remove', p_id: prize.id, p_expected: prize.revision });
     };
-    item.append(title, form);
+
+    actions.append(editButton, removeButton);
+    item.append(details, actions);
     return item;
   }));
 
@@ -314,6 +312,7 @@ function renderWheelPanel(data, code = '') {
     return item;
   }));
   el('wheel-admin').hidden = false;
+  editable = true;
 }
 
 async function changeWheel(values) {
@@ -328,7 +327,7 @@ async function changeWheel(values) {
     const data = await requestWheelAdmin({ ...values, p_code: code }, view?.signal);
     if (token !== session || section !== 'wheel' || activeLoad !== view) return;
     if (data.status === 'conflict') {
-      await load('Số lượng đã thay đổi. Hãy kiểm tra số còn lại trước khi lưu.');
+      await load('Phần quà vừa thay đổi. Hãy kiểm tra lại danh sách.', 'warning');
     } else if (data.status !== 'ok') {
       setStatus('Kiểm tra lại tên hoặc số lượng phần quà.', 'warning');
     } else {
@@ -337,7 +336,9 @@ async function changeWheel(values) {
         delete el('wheel-add').dataset.prizeId;
       }
       renderWheelPanel(data, code);
-      setStatus(values.p_action === 'read' ? '' : 'Đã lưu thay đổi.', 'success');
+      const message = values.p_action === 'remove' ? 'Đã xóa phần quà.' : 'Đã lưu thay đổi.';
+      setStatus(values.p_action === 'read' ? '' : message, 'success');
+      if (values.p_action === 'remove') el('heading').focus();
     }
   } catch (error) {
     if (token === session && section === 'wheel' && activeLoad === view && !sessionError(error)) {
@@ -374,7 +375,7 @@ function sessionError(error) {
   return true;
 }
 
-async function load(successMessage = '') {
+async function load(successMessage = '', messageTone = 'success') {
   if (!token) return;
   activeLoad?.abort();
   const controller = new AbortController();
@@ -412,7 +413,7 @@ async function load(successMessage = '') {
       if (signal.aborted) return;
       renderWheelPanel(data, code);
       el('wheel-controls').disabled = false;
-      setStatus(successMessage, successMessage ? 'warning' : '');
+      setStatus(successMessage, successMessage ? messageTone : '');
       return;
     }
 
@@ -480,6 +481,11 @@ el('cancel').onclick = () => dialog.close();
 dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
 
 function editorFields() {
+  if (section === 'wheel') return [
+    { key: 'title', label: 'Tên phần quà', required: true, maxLength: 100 },
+    { key: 'remaining', label: 'Số lượng còn lại', type: 'number', required: true, max: 1000000 },
+  ];
+
   if (section === 'tickets') return [
     { key: 'client_name', label: 'Tên khách hàng', required: true },
     { key: 'contact_info', label: 'Thông tin liên hệ', required: true },
@@ -499,20 +505,22 @@ function edit(row = {}) {
   if (!editable) return;
 
   current = { row, id: row.id || (section === 'tickets' ? 'new' : crypto.randomUUID()) };
-  el('editor-title').textContent = row.id ? 'Chỉnh sửa ' + labels[section].toLowerCase() : el('add').textContent;
+  el('editor-title').textContent = section === 'wheel' ? 'Chỉnh sửa phần quà'
+    : row.id ? 'Chỉnh sửa ' + labels[section].toLowerCase() : el('add').textContent;
   el('editor-context').textContent = row.title || '';
   el('editor-context').hidden = !row.title;
   el('editor-status').textContent = '';
-  el('remove').hidden = !row.id || Boolean(row.removed);
+  el('remove').hidden = section === 'wheel' || !row.id || Boolean(row.removed);
   el('remove').textContent = section === 'documents' ? 'Ẩn khỏi website' : section === 'tickets' ? 'Xóa ticket' : 'Xóa sản phẩm';
   el('save').textContent = row.removed ? 'Lưu và hiển thị' : row.id ? 'Lưu thay đổi' : el('add').textContent;
   el('fields').replaceChildren();
 
-  for (const { key, label, tag = 'input', type, required = false } of editorFields()) {
+  for (const { key, label, tag = 'input', type, required = false, max, maxLength } of editorFields()) {
     const wrapper = node('label', label);
     const control = node(tag);
     control.name = key;
     control.required = required;
+    if (maxLength !== undefined) control.maxLength = maxLength;
     if (key === 'status') {
       for (const [value, text] of Object.entries(statuses)) control.add(new Option(text, value));
       control.disabled = !row.id;
@@ -521,6 +529,7 @@ function edit(row = {}) {
       control.type = 'number';
       control.min = '0';
       control.step = '1';
+      if (max !== undefined) control.max = String(max);
     }
     control.value = row[key] ?? (key === 'status' ? 'PENDING' : key === 'price' ? '0' : '');
     wrapper.append(control);
@@ -551,17 +560,38 @@ async function save(action) {
   for (const id of ['save', 'remove', 'cancel']) el(id).disabled = true;
   el('editor-status').textContent = 'Đang gửi thay đổi…';
   try {
-    await request(api, {
-      method: 'POST',
-      headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ section: selected, id, action, content }),
-    });
+    if (selected === 'wheel') {
+      const data = await requestWheelAdmin({
+        p_action: 'edit',
+        p_id: id,
+        p_title: content.title,
+        p_quantity: Number(content.remaining),
+        p_expected: current.row.revision,
+      });
+      if (data.status === 'conflict') {
+        dialog.close();
+        await load('Phần quà vừa thay đổi. Hãy kiểm tra lại danh sách.', 'warning');
+        el('heading').focus();
+        return;
+      }
+      if (data.status !== 'ok') {
+        el('editor-status').textContent = 'Kiểm tra lại tên hoặc số lượng phần quà.';
+        return;
+      }
+    } else {
+      await request(api, {
+        method: 'POST',
+        headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: selected, id, action, content }),
+      });
+    }
     dialog.close();
     const message = action === 'save' ? 'Đã lưu thay đổi.'
       : selected === 'documents' ? 'Đã ẩn tài liệu khỏi website.' : 'Đã xóa mục.';
     await load(message);
     if (token && section === selected) {
-      const editButton = [...el('rows').querySelectorAll('[data-record-id]')].find((button) => button.dataset.recordId === id);
+      const list = el(selected === 'wheel' ? 'wheel-inventory' : 'rows');
+      const editButton = [...list.querySelectorAll('[data-record-id]')].find((button) => button.dataset.recordId === id);
       (editButton || el('heading')).focus();
     }
   } catch (error) {
