@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Mail } from 'lucide-react';
 
 import { cleanEnglishDescription } from './utils/translationDictionary';
 import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
 import { RefundCalculator, refundPath, refundTitle } from './RefundCalculator.jsx';
+import { MailDomain, mailDomainPath, mailDomainTitle } from './MailDomain.jsx';
 
 const ZALO_LINK = 'https://zalo.me/0933684560';
 const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
@@ -364,6 +365,7 @@ function StoreFooter({ language, saved, onHome, onNavigate }) {
           <h2>{t.footerShop}</h2>
           <ul>
             <li><a href="/#products">{t.footerProducts}</a></li>
+            <li><a href={mailDomainPath} onClick={(event) => onNavigate(event, mailDomainPath)}>{mailDomainTitle}</a></li>
             <li><a href="/courses/" onClick={(event) => onNavigate(event, '/courses/')}>{t.footerResources}</a></li>
           </ul>
         </section>
@@ -526,7 +528,7 @@ const normalizeSearch = text => text.toLowerCase().normalize('NFD').replace(/[\u
 
 function pageFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '') + '/';
-  return path === '/courses/' || path === '/ticket/' || path === refundPath || path === luckyWheelPath || resourceSections.some((section) => section.href === path)
+  return path === '/courses/' || path === '/ticket/' || path === refundPath || path === mailDomainPath || path === luckyWheelPath || resourceSections.some((section) => section.href === path)
     ? path
     : '/';
 }
@@ -588,6 +590,7 @@ export default function App() {
       '/courses/': language === 'vi' ? 'Thư viện tài liệu' : 'Resource library',
       [luckyWheelPath]: luckyWheelTitle[language],
       [refundPath]: refundTitle[language],
+      [mailDomainPath]: mailDomainTitle,
     };
     const pageTitle = pageTitles[activePage] ?? activeResourceSection?.label[language];
     document.title = pageTitle ? `${pageTitle} | Patrick Tech Store` : 'Patrick Tech Store';
@@ -746,6 +749,10 @@ export default function App() {
         <div className="nav-wrap">
           <Logo onClick={goToStore} />
           <div className="nav-actions">
+            <a className="course-header-button mail-domain-header-button" href={mailDomainPath} aria-current={activePage === mailDomainPath ? 'page' : undefined} onClick={(event) => followPageLink(event, mailDomainPath)}>
+              <Mail size={17} aria-hidden="true" />
+              {mailDomainTitle}
+            </a>
             <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>
               <BookOpen size={17} aria-hidden="true" />
               {language === 'vi' ? 'Tài liệu' : 'Resources'}
@@ -766,6 +773,8 @@ export default function App() {
           <ResourceDirectory key={activeResourceSection.catalog} section={activeResourceSection} language={language} contentApi={TICKET_LINK.replace(/\/$/, '') + '/api/store-admin?public=1'} onBack={(event) => followPageLink(event, '/courses/')} />
         ) : activePage === '/ticket/' ? (
           <TicketPage language={language} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} onNavigate={followPageLink} />
+        ) : activePage === mailDomainPath ? (
+          <MailDomain language={language} zaloLink={ZALO_LINK} telegramLink={TELEGRAM_LINK} />
         ) : activePage === refundPath ? (
           <RefundCalculator language={language} supportLabel={t.supportWarranty} onBack={(event) => followPageLink(event, '/ticket/')} />
         ) : <>
