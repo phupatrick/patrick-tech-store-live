@@ -87,3 +87,73 @@
     padding-inline: 20px;
   }
 }
+
+.mail-domain-form {
+  display: grid;
+  gap: 14px;
+}
+
+.mail-domain-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.mail-domain-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.mail-domain-field input,
+.mail-domain-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #aabaaf;
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.mail-domain-field textarea {
+  resize: vertical;
+  background: var(--paper);
+}
+
+.mail-domain-field input:focus-visible,
+.mail-domain-field textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.mail-domain-field [aria-invalid="true"] {
+  border-color: #a4262c;
+}
+
+.mail-domain-error {
+  color: #a4262c;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.mail-domain-status {
+  color: #52635c;
+  font-size: 13px;
+}
+
+.mail-domain-status:empty {
+  position: absolute;
+}
+
+@media (max-width: 500px) {
+  .mail-domain-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
