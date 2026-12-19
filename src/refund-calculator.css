@@ -29,6 +29,30 @@
   border-color: #a4262c;
 }
 
+.refund-extensions {
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+}
+
+.refund-extensions summary {
+  padding: 12px 0;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.refund-extensions p {
+  margin: 0 0 12px;
+  color: #52635c;
+  font-size: 13px;
+}
+
+.refund-add-extension {
+  margin: 4px 0;
+}
+
 .refund-error {
   margin: 0;
   color: #a4262c;
