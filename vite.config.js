@@ -12,7 +12,7 @@ export default defineConfig({
       apply: 'build',
       async closeBundle() {
         const root = resolve('dist');
-        for (const route of ['courses', 'courses/guides', 'courses/patrick-tech', 'ticket', 'quay-thuong']) {
+        for (const route of ['courses', 'courses/guides', 'courses/patrick-tech', 'ticket', 'ticket/tinh-tien-hoan', 'quay-thuong']) {
           const directory = resolve(root, route);
           await mkdir(directory, { recursive: true });
           await copyFile(resolve(root, 'index.html'), resolve(directory, 'index.html'));

@@ -3,6 +3,7 @@ import { BookOpen } from 'lucide-react';
 
 import { cleanEnglishDescription } from './utils/translationDictionary';
 import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
+import { RefundCalculator, refundPath, refundTitle } from './RefundCalculator.jsx';
 
 const ZALO_LINK = 'https://zalo.me/0933684560';
 const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
@@ -421,7 +422,8 @@ function ProductCard({ product, language, onSave, onBuy, onViewDescription, onTi
   );
 }
 
-function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmitting, onSubmit, onBack }) {
+function TicketPage({ language, selectedProduct, productTitle, ticketCode, ticketSubmitting, onSubmit, onBack, onNavigate }) {
+  const t = copy[language];
   const [requestType, setRequestType] = useState('warranty');
   const [channel, setChannel] = useState('Zalo');
   const [accountRows, setAccountRows] = useState([0]);
@@ -435,6 +437,11 @@ function TicketPage({ t, selectedProduct, productTitle, ticketCode, ticketSubmit
         <p className="section-kicker">Patrick Tech Support</p>
         <h1>{supportOnly ? t.supportWarranty : t.ticketTitle}</h1>
         <p>{t.ticketIntro}</p>
+        {supportOnly && (
+          <a className="button button-outline" href={refundPath} onClick={(event) => onNavigate(event, refundPath)}>
+            {refundTitle[language]} <b aria-hidden="true">↗</b>
+          </a>
+        )}
         <div className="ticket-contact-strip">
           <strong>{t.ticketContactTitle}</strong>
           <a href={TELEGRAM_LINK} target="_blank" rel="noreferrer">Telegram</a>
@@ -519,7 +526,7 @@ const normalizeSearch = text => text.toLowerCase().normalize('NFD').replace(/[\u
 
 function pageFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '') + '/';
-  return path === '/courses/' || path === '/ticket/' || path === luckyWheelPath || resourceSections.some((section) => section.href === path)
+  return path === '/courses/' || path === '/ticket/' || path === refundPath || path === luckyWheelPath || resourceSections.some((section) => section.href === path)
     ? path
     : '/';
 }
@@ -577,11 +584,14 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    const pageTitle = isLibraryPage
-      ? (language === 'vi' ? 'Thư viện tài liệu' : 'Resource library')
-      : activePage === luckyWheelPath ? luckyWheelTitle[language] : activeResourceSection?.label[language];
+    const pageTitles = {
+      '/courses/': language === 'vi' ? 'Thư viện tài liệu' : 'Resource library',
+      [luckyWheelPath]: luckyWheelTitle[language],
+      [refundPath]: refundTitle[language],
+    };
+    const pageTitle = pageTitles[activePage] ?? activeResourceSection?.label[language];
     document.title = pageTitle ? `${pageTitle} | Patrick Tech Store` : 'Patrick Tech Store';
-  }, [activePage, activeResourceSection, isLibraryPage, language]);
+  }, [activePage, activeResourceSection, language]);
 
   const showNotice = (message) => {
     setNotice(message);
@@ -754,7 +764,11 @@ export default function App() {
           <ResourceLibrary language={language} onBackToStore={goToStore} onOpenSection={followPageLink} />
         ) : activeResourceSection ? (
           <ResourceDirectory key={activeResourceSection.catalog} section={activeResourceSection} language={language} contentApi={TICKET_LINK.replace(/\/$/, '') + '/api/store-admin?public=1'} onBack={(event) => followPageLink(event, '/courses/')} />
-        ) : activePage === '/ticket/' ? <TicketPage t={t} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} /> : <>
+        ) : activePage === '/ticket/' ? (
+          <TicketPage language={language} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} onNavigate={followPageLink} />
+        ) : activePage === refundPath ? (
+          <RefundCalculator language={language} supportLabel={t.supportWarranty} onBack={(event) => followPageLink(event, '/ticket/')} />
+        ) : <>
         <LuckyWheelBanner language={language} onNavigate={followPageLink} />
         <section className="hero">
           <div className="hero-inner">
