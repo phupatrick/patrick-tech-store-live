@@ -8,16 +8,21 @@ const copy = {
   vi: {
     intro: 'Ước tính tiền hoàn theo số ngày bảo hành còn lại. Số ngày đã qua tính cả ngày mua và ngày phát sinh vấn đề.',
     warranty: 'Thời gian bảo hành ban đầu (ngày)',
-    pastWarranty: 'Bảo hành trước đó (nếu có)',
-    pastWarrantyHint: 'Nhập số ngày được cộng thêm sau mỗi lần bảo hành.',
-    extension: (number) => `Lần ${number} (ngày)`,
+    pastWarranty: 'Bảo hành bổ sung',
+    pastWarrantyHint: 'Chọn khoảng ngày cho từng lần bảo hành. Số ngày cộng thêm tính cả ngày bắt đầu và ngày kết thúc.',
+    extension: (number) => `Lần ${number}`,
+    extensionStart: 'Từ ngày',
+    extensionEnd: 'Đến ngày',
     addExtension: 'Thêm lần bảo hành',
     purchaseDate: 'Ngày mua',
     issueDate: 'Ngày phát sinh vấn đề',
     price: 'Giá mua (VND)',
     calculate: 'Tính tiền hoàn',
     invalidDate: 'Ngày phát sinh vấn đề phải từ ngày mua trở đi.',
+    incompleteRange: 'Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.',
+    reversedRange: 'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
     total: 'Tổng tiền hoàn dự kiến',
+    addedDays: 'Số ngày bảo hành được cộng',
     totalWarranty: 'Tổng thời gian bảo hành',
     elapsed: 'Số ngày đã qua',
     remaining: 'Số ngày bảo hành còn lại',
@@ -26,16 +31,21 @@ const copy = {
   en: {
     intro: 'Estimate your refund based on the remaining warranty days. The elapsed period includes both the purchase date and the date the issue began.',
     warranty: 'Original warranty period (days)',
-    pastWarranty: 'Previous warranty extensions (optional)',
-    pastWarrantyHint: 'Enter the number of days added each time.',
-    extension: (number) => `Extension ${number} (days)`,
+    pastWarranty: 'Warranty extensions',
+    pastWarrantyHint: 'Choose the date range for each warranty extension. Both the start and end dates count toward the extra days.',
+    extension: (number) => `Extension ${number}`,
+    extensionStart: 'From',
+    extensionEnd: 'To',
     addExtension: 'Add warranty extension',
     purchaseDate: 'Purchase date',
     issueDate: 'Date the issue began',
     price: 'Purchase price (VND)',
     calculate: 'Calculate refund',
     invalidDate: 'The issue date must be on or after the purchase date.',
+    incompleteRange: 'Select both the start and end dates.',
+    reversedRange: 'The end date must be on or after the start date.',
     total: 'Estimated total refund',
+    addedDays: 'Warranty days added',
     totalWarranty: 'Total warranty period',
     elapsed: 'Elapsed days',
     remaining: 'Remaining warranty days',
@@ -44,13 +54,27 @@ const copy = {
 };
 
 const millisecondsPerDay = 86_400_000;
+const inclusiveDays = (start, end) => BigInt((end - start) / millisecondsPerDay + 1);
+
 export function RefundCalculator({ language, supportLabel, onBack }) {
   const [result, setResult] = useState(null);
-  const [invalidDate, setInvalidDate] = useState(false);
+  const [dateError, setDateError] = useState(null);
   const [extensionCount, setExtensionCount] = useState(1);
   const warrantyExtensions = Array.from({ length: extensionCount }, (_, index) => index + 1);
   const t = copy[language];
   const locale = language === 'vi' ? 'vi-VN' : 'en';
+
+  const reportDateError = (input, message) => {
+    setResult(null);
+    setDateError({ field: input.name, message });
+    const details = input.closest('details');
+    if (details) details.open = true;
+    input.focus();
+  };
+
+  const dateErrorAttributes = (field) => dateError?.field === field
+    ? { 'aria-invalid': true, 'aria-describedby': 'refund-date-error' }
+    : {};
 
   const calculate = (event) => {
     event.preventDefault();
@@ -59,23 +83,35 @@ export function RefundCalculator({ language, supportLabel, onBack }) {
     const issueDate = fields.issueDate.valueAsNumber;
 
     if (issueDate < purchaseDate) {
-      setResult(null);
-      setInvalidDate(true);
-      fields.issueDate.focus();
+      reportDateError(fields.issueDate, 'invalidDate');
       return;
     }
 
-    const extensionDays = warrantyExtensions.reduce(
-      (days, number) => days + BigInt(fields.namedItem(`extension${number}`).valueAsNumber || 0),
-      0n,
-    );
+    let extensionDays = 0n;
+    for (const number of warrantyExtensions) {
+      const start = fields.namedItem(`extensionStart${number}`);
+      const end = fields.namedItem(`extensionEnd${number}`);
+
+      if (!start.value && !end.value) continue;
+      if (!start.value || !end.value) {
+        reportDateError(start.value ? end : start, 'incompleteRange');
+        return;
+      }
+      if (end.valueAsNumber < start.valueAsNumber) {
+        reportDateError(end, 'reversedRange');
+        return;
+      }
+
+      extensionDays += inclusiveDays(start.valueAsNumber, end.valueAsNumber);
+    }
+
     const warrantyDays = BigInt(fields.warranty.valueAsNumber) + extensionDays;
-    const elapsedDays = BigInt((issueDate - purchaseDate) / millisecondsPerDay + 1);
+    const elapsedDays = inclusiveDays(purchaseDate, issueDate);
     const remainingDays = warrantyDays > elapsedDays ? warrantyDays - elapsedDays : 0n;
     const price = BigInt(fields.price.valueAsNumber);
     // Round the proportional refund to the nearest whole đồng.
     const refund = (price * remainingDays + warrantyDays / 2n) / warrantyDays;
-    setInvalidDate(false);
+    setDateError(null);
     setResult({ warrantyDays, extensionDays, elapsedDays, remainingDays, refund });
   };
 
@@ -89,7 +125,7 @@ export function RefundCalculator({ language, supportLabel, onBack }) {
         <p>{t.intro}</p>
       </div>
       <div className="ticket-page-form refund-card">
-        <form onSubmit={calculate} onChange={() => { setResult(null); setInvalidDate(false); }}>
+        <form onSubmit={calculate} onChange={() => { setResult(null); setDateError(null); }}>
           <label>
             {t.warranty}
             <input type="number" name="warranty" inputMode="numeric" min="1" max={Number.MAX_SAFE_INTEGER} step="1" placeholder="30" required />
@@ -97,14 +133,21 @@ export function RefundCalculator({ language, supportLabel, onBack }) {
           <details className="refund-extensions" onInvalid={(event) => { event.currentTarget.open = true; }}>
             <summary>{t.pastWarranty}</summary>
             <p>{t.pastWarrantyHint}</p>
-            <div className="ticket-form-grid">
-              {warrantyExtensions.map((number) => (
-                <label key={number}>
-                  {t.extension(number)}
-                  <input type="number" name={`extension${number}`} inputMode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} step="1" autoFocus={number > 1 && number === extensionCount} />
-                </label>
-              ))}
-            </div>
+            {warrantyExtensions.map((number) => (
+              <fieldset className="refund-extension" key={number}>
+                <legend>{t.extension(number)}</legend>
+                <div className="ticket-form-grid">
+                  <label>
+                    {t.extensionStart}
+                    <input type="date" name={`extensionStart${number}`} autoFocus={number > 1 && number === extensionCount} {...dateErrorAttributes(`extensionStart${number}`)} />
+                  </label>
+                  <label>
+                    {t.extensionEnd}
+                    <input type="date" name={`extensionEnd${number}`} {...dateErrorAttributes(`extensionEnd${number}`)} />
+                  </label>
+                </div>
+              </fieldset>
+            ))}
             <button className="button button-text refund-add-extension" type="button" onClick={() => setExtensionCount((count) => count + 1)}>
               <b aria-hidden="true">+</b> {t.addExtension}
             </button>
@@ -116,14 +159,14 @@ export function RefundCalculator({ language, supportLabel, onBack }) {
             </label>
             <label>
               {t.issueDate}
-              <input type="date" name="issueDate" required aria-invalid={invalidDate || undefined} aria-describedby={invalidDate ? 'refund-date-error' : undefined} />
+              <input type="date" name="issueDate" required {...dateErrorAttributes('issueDate')} />
             </label>
           </div>
           <label>
             {t.price}
             <input type="number" name="price" inputMode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} step="1" placeholder="300000" required />
           </label>
-          {invalidDate && <p id="refund-date-error" className="refund-error" role="alert">{t.invalidDate}</p>}
+          {dateError && <p id="refund-date-error" className="refund-error" role="alert">{t[dateError.message]}</p>}
           <button className="button button-primary button-full" type="submit">{t.calculate}</button>
         </form>
         <div role="status">
@@ -133,7 +176,10 @@ export function RefundCalculator({ language, supportLabel, onBack }) {
               <strong>{new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(result.refund)}</strong>
               <dl>
                 {result.extensionDays > 0n && (
-                  <div><dt>{t.totalWarranty}</dt><dd>{result.warrantyDays.toLocaleString(locale)} {t.days}</dd></div>
+                  <>
+                    <div><dt>{t.addedDays}</dt><dd>{result.extensionDays.toLocaleString(locale)} {t.days}</dd></div>
+                    <div><dt>{t.totalWarranty}</dt><dd>{result.warrantyDays.toLocaleString(locale)} {t.days}</dd></div>
+                  </>
                 )}
                 <div><dt>{t.elapsed}</dt><dd>{result.elapsedDays.toLocaleString(locale)} {t.days}</dd></div>
                 <div><dt>{t.remaining}</dt><dd>{result.remainingDays.toLocaleString(locale)} {t.days}</dd></div>
