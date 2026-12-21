@@ -32,7 +32,7 @@ function getRequestForms(product) {
   return order && warranty && order !== warranty ? { order, warranty } : null;
 }
 
-const requestFormsEnabled = Boolean(getRequestForms());
+const storefrontForms = getRequestForms();
 
 const languagePreferenceKey = 'patrick-tech-store:language:v1';
 const savedProductsKey = 'patrick-tech-store:saved-products:v1';
@@ -98,7 +98,8 @@ const copy = {
     footerPrivacy: 'Quyền riêng tư',
     footerTerms: 'Điều khoản sử dụng',
     saved: 'sản phẩm đã lưu',
-    buyNow: 'Mua ngay',
+    headerOrder: 'Đặt hàng',
+    contactToBuy: 'Liên hệ mua hàng',
     viewDescription: '\u004d\u00f4 t\u1ea3',
     priceLabel: 'Gi\u00e1',
     sellerLabel: 'Ng\u01b0\u1eddi b\u00e1n',
@@ -182,7 +183,8 @@ const copy = {
     footerPrivacy: 'Privacy',
     footerTerms: 'Terms of use',
     saved: 'saved products',
-    buyNow: 'Buy now',
+    headerOrder: 'Order',
+    contactToBuy: 'Contact us to buy',
     viewDescription: 'Description',
     priceLabel: 'Price',
     sellerLabel: 'Seller',
@@ -867,7 +869,11 @@ export default function App() {
               {language === 'vi' ? 'Tài liệu' : 'Resources'}
             </a>
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
-            <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
+            {storefrontForms ? (
+              <a className="ticket-header-button" href={storefrontForms.order} target="_blank" rel="noreferrer">{t.headerOrder}</a>
+            ) : (
+              <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
+            )}
             <button className="language-button" onClick={toggleLanguage}>{t.language}</button>
           </div>
         </div>
@@ -950,7 +956,7 @@ export default function App() {
                   onBuy={openBuyModal}
                   onTicket={openTicketPage}
                   onViewDescription={openDescriptionModal}
-                  buyLabel={t.buyNow}
+                  buyLabel={t.contactToBuy}
                   descriptionLabel={t.viewDescription}
                   ticketLabel={t.ticket}
                 />
@@ -960,7 +966,7 @@ export default function App() {
                   <div className="empty-state-actions">
                     <a className="button contact-action contact-action-zalo" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
                     <a className="button contact-action contact-action-telegram" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
-                    {requestFormsEnabled ? (
+                    {storefrontForms ? (
                       <a className="button contact-action contact-action-ticket" href="/ticket/" onClick={(event) => followPageLink(event, '/ticket/')}>{t.ticket}</a>
                     ) : (
                       <a className="button contact-action contact-action-ticket" href={TICKET_LINK} target="_blank" rel="noreferrer">{t.ticket}</a>
@@ -1001,7 +1007,7 @@ export default function App() {
                   : t.noDescription}
               </div>
               {selectedProduct?.path ? <a className="catalog-link" href={selectedProduct.path} target="_blank" rel="noreferrer">{t.catalogLink}</a> : null}
-              <button className="button button-primary button-full" onClick={() => setModal('contact')}>{t.buyNow}</button>
+              <button className="button button-primary button-full" onClick={() => setModal('contact')}>{t.contactToBuy}</button>
             </div>
           ) : (
             <div className="contact-sheet">
