@@ -18,19 +18,6 @@ export default defineConfig({
           await copyFile(resolve(root, 'index.html'), resolve(directory, 'index.html'));
         }
 
-        const mailDomainDirectory = resolve(root, 'mail-domain');
-        const storeHtml = await readFile(resolve(root, 'index.html'), 'utf8');
-        const mailDomainHtml = storeHtml.replace(
-          '<title>Patrick Tech Store</title>',
-          [
-            '<title>Mail Domain | Patrick Tech Store</title>',
-            '<meta name="description" content="Dịch vụ email theo tên miền riêng. Hỏi giá tại Patrick Tech Store qua Zalo hoặc Telegram." />',
-            '<link rel="canonical" href="https://patricktechmedia.store/mail-domain/" />',
-          ].join('\n    ')
-        );
-        await mkdir(mailDomainDirectory, { recursive: true });
-        await writeFile(resolve(mailDomainDirectory, 'index.html'), mailDomainHtml);
-
         const adminDirectory = resolve(root, 'quanly');
         const adminIndex = resolve(adminDirectory, 'index.html');
         let adminHtml = await readFile(adminIndex, 'utf8');
