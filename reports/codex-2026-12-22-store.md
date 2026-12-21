@@ -2,6 +2,9 @@
 
 ## 0. Link
 
+- Lượt triển khai đầu [50873241707](https://github.com/phupatrick/patrick-tech-store-live/actions/runs/50873241707) thành công với [commit 45308a8](https://github.com/phupatrick/patrick-tech-store-live/commit/45308a803668a73e996f2ca9d163dd13a95044bb), tạo `index-PKIYLZhZ.js`. Các link theo tag bên dưới trỏ đến lượt này.
+- [Nhánh main và bản sửa bổ sung](https://github.com/phupatrick/patrick-tech-store-live/compare/45308a803668a73e996f2ca9d163dd13a95044bb...main) gồm commit khôi phục Content Signals đã được chủ shop xác nhận. [Robots.txt hiện tại](https://github.com/phupatrick/patrick-tech-store-live/blob/main/public/robots.txt) và [báo cáo cập nhật](https://github.com/phupatrick/patrick-tech-store-live/blob/main/reports/codex-2026-12-22-store.md). SHA và lượt chạy bổ sung được đưa vào phản hồi bàn giao.
+
 - Repo công khai [phupatrick/patrick-tech-store-live](https://github.com/phupatrick/patrick-tech-store-live).
 - Nhánh triển khai [main](https://github.com/phupatrick/patrick-tech-store-live/tree/main).
 - Commit phát hành [store-2026-12-22](https://github.com/phupatrick/patrick-tech-store-live/commit/store-2026-12-22).
@@ -26,7 +29,7 @@
 |---|---|---|---|
 | A1 | Xong | [scripts/build-seo.mjs](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/scripts/build-seo.mjs), [src/store-metadata.js](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/src/store-metadata.js), [public/store-social.png](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/public/store-social.png), [vite.config.js](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/vite.config.js) | HTML tĩnh riêng cho ba route, mô tả 154/159/148 ký tự, canonical và Open Graph riêng theo route. Ba trang dùng chung ảnh thương hiệu PNG 1200 × 630 theo yêu cầu một ảnh. |
 | A2 | Xong | [scripts/build-seo.mjs](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/scripts/build-seo.mjs), [src/catalog-text.js](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/src/catalog-text.js) | Trang chủ có Organization, ItemList, Product và Offer theo danh mục bản dựng. Giá VND và availability tính theo price. |
-| A3 | Xong | [scripts/build-seo.mjs](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/scripts/build-seo.mjs), [public/robots.txt](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/public/robots.txt) | Sitemap có ba URL canonical. Robots nguồn khai báo Sitemap và giữ cấu hình Content Signals do Cloudflare quản lý. |
+| A3 | Xong | [scripts/build-seo.mjs](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/scripts/build-seo.mjs), [public/robots.txt](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/public/robots.txt) | Sitemap có ba URL canonical. Robots nguồn khai báo Sitemap. Commit bổ sung khôi phục nguyên văn phần chú thích Content Signals vào tệp nguồn. |
 | A4 | Xong | [public/404.html](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/public/404.html) | 404 tĩnh có logo, link trang chủ, Zalo và Telegram. |
 | B1 | Xong | [src/App.jsx](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/src/App.jsx) | Tab và chip Danh mục chỉ hiện nhóm có sản phẩm trong dữ liệu đã nạp. |
 | B2 | Xong | [src/App.jsx](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/src/App.jsx) | Hashtag chỉ hiện khi có kết quả trong danh mục đang chọn. Tìm kiếm nhận office365/microsoft 365, chat gpt/chatgpt và yt/youtube. |
@@ -1592,6 +1595,70 @@ index 50a5d42..918d244 100644
          const adminIndex = resolve(adminDirectory, 'index.html');
 ```
 
+### Git show của commit triển khai chính
+
+```text
+commit 45308a803668a73e996f2ca9d163dd13a95044bb
+Author:     phupatrick <107125221+phupatrick@users.noreply.github.com>
+AuthorDate: Tue Dec 22 01:48:10 2026 +0700
+Commit:     phupatrick <107125221+phupatrick@users.noreply.github.com>
+CommitDate: Tue Dec 22 01:48:10 2026 +0700
+
+    store: SEO, 404, search/i18n fixes, catalog sanitize, a11y
+
+ data/catalog-overrides.json       |   10 +
+ package-lock.json                 |   20 +-
+ package.json                      |    2 +-
+ public/404.html                   |   37 +
+ public/robots.txt                 |    1 +
+ public/store-social.png           |  Bin 0 -> 20114 bytes
+ reports/codex-2026-12-22-store.md | 2110 +++++++++++++++++++++++++++++++++++++
+ scripts/build-catalog.mjs         |   20 +-
+ scripts/build-seo.mjs             |   84 ++
+ src/App.jsx                       |  348 +++---
+ src/catalog-text.js               |   33 +
+ src/store-metadata.js             |   21 +
+ src/styles.css                    |  160 ++-
+ vite.config.js                    |    2 +
+ 14 files changed, 2647 insertions(+), 201 deletions(-)
+```
+
+### Diff phục hồi Content Signals
+
+```diff
+diff --git a/public/robots.txt b/public/robots.txt
+index 80ed1da..a9f9d20 100644
+--- a/public/robots.txt
++++ b/public/robots.txt
+@@ -1 +1,26 @@
++# As a condition of accessing this website, you agree to abide by the following
++# content signals:
++
++# (a)  If a content-signal = yes, you may collect content for the corresponding
++#      use.
++# (b)  If a content-signal = no, you may not collect content for the
++#      corresponding use.
++# (c)  If the website operator does not include a content signal for a
++#      corresponding use, the website operator neither grants nor restricts
++#      permission via content signal with respect to the corresponding use.
++
++# The content signals and their meanings are:
++
++# search:   building a search index and providing search results (e.g., returning
++#           hyperlinks and short excerpts from your website's contents). Search does not
++#           include providing AI-generated search summaries.
++# ai-input: inputting content into one or more AI models (e.g., retrieval
++#           augmented generation, grounding, or other real-time taking of content for
++#           generative AI search answers).
++# ai-train: training or fine-tuning AI models.
++
++# ANY RESTRICTIONS EXPRESSED VIA CONTENT SIGNALS ARE EXPRESS RESERVATIONS OF
++# RIGHTS UNDER ARTICLE 4 OF THE EUROPEAN UNION DIRECTIVE 2019/790 ON COPYRIGHT
++# AND RELATED RIGHTS IN THE DIGITAL SINGLE MARKET.
++
+ Sitemap: https://patricktechmedia.store/sitemap.xml
+```
+
 ### Head của https://patricktechmedia.store/
 
 ```html
@@ -1907,6 +1974,31 @@ export function cleanCatalogProduct(product) {
 ### [public/robots.txt](https://github.com/phupatrick/patrick-tech-store-live/blob/store-2026-12-22/public/robots.txt)
 
 ```text
+# As a condition of accessing this website, you agree to abide by the following
+# content signals:
+
+# (a)  If a content-signal = yes, you may collect content for the corresponding
+#      use.
+# (b)  If a content-signal = no, you may not collect content for the
+#      corresponding use.
+# (c)  If the website operator does not include a content signal for a
+#      corresponding use, the website operator neither grants nor restricts
+#      permission via content signal with respect to the corresponding use.
+
+# The content signals and their meanings are:
+
+# search:   building a search index and providing search results (e.g., returning
+#           hyperlinks and short excerpts from your website's contents). Search does not
+#           include providing AI-generated search summaries.
+# ai-input: inputting content into one or more AI models (e.g., retrieval
+#           augmented generation, grounding, or other real-time taking of content for
+#           generative AI search answers).
+# ai-train: training or fine-tuning AI models.
+
+# ANY RESTRICTIONS EXPRESSED VIA CONTENT SIGNALS ARE EXPRESS RESERVATIONS OF
+# RIGHTS UNDER ARTICLE 4 OF THE EUROPEAN UNION DIRECTIVE 2019/790 ON COPYRIGHT
+# AND RELATED RIGHTS IN THE DIGITAL SINGLE MARKET.
+
 Sitemap: https://patricktechmedia.store/sitemap.xml
 ```
 
@@ -1971,6 +2063,33 @@ PASS mobile 390 × 844: header 48 px, hit target tối thiểu 44 px, ảnh khô
 PASS mobile 320 × 568: header 48 px, hit target tối thiểu 44 px, ảnh không bị đè, không tràn ngang
 PASS mobile 767 × 720: header 48 px, hit target tối thiểu 44 px, ảnh không bị đè, không tràn ngang
 PASS menu mobile, không có lỗi JavaScript hoặc lỗi / cảnh báo ứng dụng trong console
+```
+
+### Bổ sung sau lượt Pages 50873241707
+
+[Lượt 50873241707](https://github.com/phupatrick/patrick-tech-store-live/actions/runs/50873241707) deploy thành công `index-PKIYLZhZ.js` và ghi 70 sản phẩm, 0 lỗi catalog. Lượt đồng bộ có cảnh báo đúng ID `3347949`. GitHub báo deprecation cho Node.js 20 trong các action hiện có.
+
+Khi kiểm tra production, GitHub Pages đã phục vụ ba bộ metadata, 70 Product/Offer, sitemap và trang 404. Cloudflare ngừng tự thêm khối chú thích Content Signals khi thấy robots.txt của origin. Chủ shop đã duyệt commit bổ sung để chép lại nguyên văn phần chú thích như trước deploy và giữ dòng Sitemap. Phần này không thay đổi chính sách crawler tại dashboard Cloudflare. Commit đồng thời [3f936d8](https://github.com/phupatrick/patrick-tech-store-live/commit/3f936d8a8cceceea6f21e69c9fbd8ed4ae04e472) từ phiên khác đã đổi nút đầu trang trước lượt khôi phục robots. Commit bổ sung kế thừa thay đổi đó. [Tài liệu Cloudflare](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)
+
+```text
+> patrick-tech-store@0.0.0 build
+> vite build
+
+vite v8.1.5 building client environment for production...
+
+transforming...✓ 1792 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.34 kB
+dist/assets/index-DFGDRgoa.css   34.49 kB │ gzip:   8.07 kB
+dist/assets/index-DIqT1vaT.js   288.95 kB │ gzip: 102.81 kB
+
+✓ built in 4.71s
+# RIGHTS UNDER ARTICLE 4 OF THE EUROPEAN UNION DIRECTIVE 2019/790 ON COPYRIGHT
+# AND RELATED RIGHTS IN THE DIGITAL SINGLE MARKET.
+
+Sitemap: https://patricktechmedia.store/sitemap.xml
+PASS robots.txt giữ Content Signals và Sitemap, dist khớp nguồn.
 ```
 
 ## 5. C4 và C5
@@ -2095,7 +2214,7 @@ PASS menu mobile, không có lỗi JavaScript hoặc lỗi / cảnh báo ứng d
 
 ## 6. Quyết định và sai lệch so với yêu cầu
 
-- Báo cáo nằm trong cùng commit với mã nguồn. Chính SHA của commit phụ thuộc vào nội dung báo cáo, nên dùng ref phát hành `store-2026-12-22` cho các liên kết trong tệp. SHA đầy đủ, link blob theo SHA, ID workflow và trạng thái production được đưa vào bàn giao sau push.
+- Báo cáo nằm trong cùng commit với mã nguồn. Chính SHA của commit phụ thuộc vào nội dung báo cáo, nên dùng ref phát hành `store-2026-12-22` cho các liên kết trong tệp. Commit chính dùng ref phát hành nêu trên. Sau kiểm tra production, chủ shop đã duyệt một commit bổ sung để phục hồi phần chú thích Content Signals. SHA, link blob và kết quả phát hành cuối được đưa vào bàn giao.
 - Mục 3 lưu nguyên văn diff nhị phân và thống kê của phần triển khai đã stage trước khi ghi báo cáo. Bản vá GitHub trong mục 0 chứa cả thay đổi của chính tệp báo cáo. Nội dung tĩnh lấy từ bản dựng đã kiểm tra trước push. Khoảng trắng đầu các dòng trống dùng làm ngữ cảnh trong diff được giữ nguyên.
 - Local và CI dùng hai ảnh chụp catalog ở các thời điểm khác nhau. Lượt kiểm tra local dùng 84 sản phẩm sẵn có để parse JSON-LD và dùng snapshot công khai 70 sản phẩm để kiểm tra luồng người dùng. Workflow tái đồng bộ Zalo và tạo lại tất cả đầu ra.
 - Repo Vite chỉ khai báo `dev`, `build`, `preview`; repo không có lệnh `lint` hoặc `test`. Đã dùng `node --check`, `git diff --check`, kiểm tra đầu ra có cấu trúc và kiểm thử Microsoft Edge bằng Playwright. Browser plugin và skill browser không có trong phiên.
