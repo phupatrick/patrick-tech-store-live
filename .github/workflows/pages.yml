@@ -29,6 +29,11 @@ jobs:
       - run: npm ci
       - run: node scripts/build-catalog.mjs
       - run: npm run build
+        env:
+          VITE_ORDER_FORM_URL: ${{ vars.VITE_ORDER_FORM_URL }}
+          VITE_WARRANTY_FORM_URL: ${{ vars.VITE_WARRANTY_FORM_URL }}
+          VITE_ORDER_FORM_PRODUCT_ENTRY: ${{ vars.VITE_ORDER_FORM_PRODUCT_ENTRY }}
+          VITE_WARRANTY_FORM_PRODUCT_ENTRY: ${{ vars.VITE_WARRANTY_FORM_PRODUCT_ENTRY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -10,6 +10,30 @@ const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
 const TICKET_LINK = import.meta.env.VITE_TICKET_URL || 'https://telegram-ticket-system.vercel.app/';
 
 
+function googleFormUrl(configuredUrl, product, productEntry) {
+  try {
+    const url = new URL(configuredUrl);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+    const shortLink = url.hostname === 'forms.gle' && /^\/[A-Za-z0-9]+\/?$/.test(url.pathname);
+    const responderLink = url.hostname === 'docs.google.com' && /^\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[A-Za-z0-9_-]+\/viewform\/?$/.test(url.pathname);
+    if (!shortLink && !responderLink) return null;
+    if (responderLink && product && /^entry\.\d+$/.test(productEntry)) {
+      url.searchParams.set(productEntry, product);
+    }
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function getRequestForms(product) {
+  const order = googleFormUrl(import.meta.env.VITE_ORDER_FORM_URL, product, import.meta.env.VITE_ORDER_FORM_PRODUCT_ENTRY);
+  const warranty = googleFormUrl(import.meta.env.VITE_WARRANTY_FORM_URL, product, import.meta.env.VITE_WARRANTY_FORM_PRODUCT_ENTRY);
+  return order && warranty && order !== warranty ? { order, warranty } : null;
+}
+
+const requestFormsEnabled = Boolean(getRequestForms());
+
 const languagePreferenceKey = 'patrick-tech-store:language:v1';
 const savedProductsKey = 'patrick-tech-store:saved-products:v1';
 
@@ -89,6 +113,10 @@ const copy = {
     ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Gửi yêu cầu trực tiếp',
     ticketIntro: 'Để lại thông tin, Patrick Tech sẽ tiếp nhận và phản hồi qua kênh bạn chọn.',
+    chooseRequestForm: 'Bạn cần hỗ trợ gì?',
+    openOrderForm: 'Mở biểu mẫu đặt hàng',
+    openWarrantyForm: 'Mở biểu mẫu bảo hành',
+    warrantySignIn: 'Biểu mẫu bảo hành yêu cầu đăng nhập Google.',
     ticketContactTitle: 'Cần hỗ trợ nhanh?',
     ticketContactSection: '1. Thông tin liên hệ nhận kết quả',
     ticketNamePlaceholder: 'Họ tên hoặc biệt danh',
@@ -169,6 +197,10 @@ const copy = {
     ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Send a request directly',
     ticketIntro: 'Leave your details and Patrick Tech will follow up through your chosen channel.',
+    chooseRequestForm: 'How can we help?',
+    openOrderForm: 'Open order form',
+    openWarrantyForm: 'Open warranty form',
+    warrantySignIn: 'The warranty form requires a Google sign-in.',
     ticketContactTitle: 'Need a quick reply?',
     ticketContactSection: '1. Contact information',
     ticketNamePlaceholder: 'Full name or nickname',
@@ -489,6 +521,7 @@ function TicketPage({ language, selectedProduct, productTitle, ticketCode, ticke
   const profileChannel = channel === 'Zalo' || channel === 'Telegram';
   const displayedProduct = selectedProduct?.title || productTitle;
   const supportOnly = !displayedProduct;
+  const requestForms = getRequestForms(displayedProduct);
   return (
     <section className="ticket-page">
       <div className="ticket-page-intro">
@@ -510,7 +543,17 @@ function TicketPage({ language, selectedProduct, productTitle, ticketCode, ticke
         <button className="button button-text" onClick={onBack}>← {t.viewAll}</button>
       </div>
       <div className="ticket-page-form">
-        {ticketCode ? (
+        {requestForms ? (
+          <div className="ticket-form-section">
+            <h2>{t.chooseRequestForm}</h2>
+            {displayedProduct && <p className="contact-product ticket-selected-product">{displayedProduct}</p>}
+            <div className="contact-links">
+              <a className="button button-primary button-full" href={requestForms.order} target="_blank" rel="noreferrer">{t.openOrderForm}</a>
+              <a className="button button-secondary button-full" href={requestForms.warranty} target="_blank" rel="noreferrer" aria-describedby="warranty-sign-in">{t.openWarrantyForm}</a>
+            </div>
+            <p id="warranty-sign-in">{t.warrantySignIn}</p>
+          </div>
+        ) : ticketCode ? (
           <div className="ticket-success">
             <p className="section-kicker">{t.ticketSuccess}</p>
             <h2>{t.ticketSuccess}</h2>
@@ -605,6 +648,7 @@ export default function App() {
   const [ticketProductTitle, setTicketProductTitle] = useState(() => new URLSearchParams(window.location.search).get('product') || '');
 
   const t = copy[language];
+  const purchaseForm = modal === 'contact' ? getRequestForms(selectedProduct?.title)?.order : null;
   const isLibraryPage = activePage === '/courses/';
   const activeResourceSection = resourceSections.find((section) => section.href === activePage);
   const localizedProducts = useMemo(() => products.map((product) => ({
@@ -916,7 +960,11 @@ export default function App() {
                   <div className="empty-state-actions">
                     <a className="button contact-action contact-action-zalo" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
                     <a className="button contact-action contact-action-telegram" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
-                    <a className="button contact-action contact-action-ticket" href={TICKET_LINK} target="_blank" rel="noreferrer">{t.ticket}</a>
+                    {requestFormsEnabled ? (
+                      <a className="button contact-action contact-action-ticket" href="/ticket/" onClick={(event) => followPageLink(event, '/ticket/')}>{t.ticket}</a>
+                    ) : (
+                      <a className="button contact-action contact-action-ticket" href={TICKET_LINK} target="_blank" rel="noreferrer">{t.ticket}</a>
+                    )}
                   </div>
                 </div>
               )}
@@ -961,6 +1009,7 @@ export default function App() {
               <h2 id="product-dialog-title">{t.contactTitle}</h2>
               <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
               <div className="contact-links">
+                {purchaseForm && <a className="button button-primary button-full" href={purchaseForm} target="_blank" rel="noreferrer">{t.openOrderForm}</a>}
                 <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
                 <a className="button button-secondary button-full" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
               </div>
