@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen } from 'lucide-react';
-
-import { cleanEnglishDescription } from './utils/translationDictionary';
+import { BookOpen, Menu } from 'lucide-react';
+import { cleanCatalogProduct, isOutOfStock } from './catalog-text.js';
+import { pages, TELEGRAM_LINK, ZALO_LINK } from './store-metadata.js';
 import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
 import { RefundCalculator, refundPath, refundTitle } from './RefundCalculator.jsx';
 
-const ZALO_LINK = 'https://zalo.me/0933684560';
-const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
 const TICKET_LINK = import.meta.env.VITE_TICKET_URL || 'https://telegram-ticket-system.vercel.app/';
 
 
@@ -59,11 +57,6 @@ function readSavedProductIds() {
 }
 
 const hashtags = ['#chatgpt', '#youtubepremium', '#canva', '#duolingo', '#adobe', '#capcut', '#notion', '#grok', '#office365', '#spotify', '#netflix', '#figma'];
-const categories = {
-  vi: ['Tài khoản Premium', 'API Key & AI', 'Mạng xã hội', 'Code, Tool & Phần mềm'],
-  en: ['Premium Accounts', 'API Keys & AI', 'Social Growth', 'Code, Tools & Software'],
-};
-
 import { ResourceLibrary, resourceSections } from './ResourceLibrary.jsx';
 import { ResourceDirectory } from './ResourceDirectory.jsx';
 
@@ -79,12 +72,17 @@ const copy = {
     categories: 'Danh mục',
     featured: 'Sản phẩm của Patrick Tech',
     viewAll: 'Xem tất cả',
-    fee: 'Phí nền tảng',
+    paymentNote: 'Thanh toán VNĐ · Hỗ trợ sau mua',
+    skipProducts: 'Bỏ qua tới sản phẩm',
+    menu: 'Menu',
+    notifyStock: 'Báo tôi khi có hàng',
+    outOfStock: 'Tạm hết',
     verified: 'Đã xác thực',
     digital: 'Tài nguyên số',
     delivery: 'Giao online',
     close: 'Đóng',
-    noResult: 'Sản phẩm không có sẵn trong kho, vui lòng liên hệ admin để đặt hàng.',
+    noResult: 'Chưa có sản phẩm trong danh mục này.',
+    noSearchResult: (query) => `Không tìm thấy sản phẩm cho '${query}'.`,
     loadingProducts: 'Đang tải sản phẩm, quý khách vui lòng đợi!',
     catalogError: 'Chưa tải được danh mục mới nhất. Vui lòng tải lại trang hoặc liên hệ qua Zalo.',
     footer: 'Nơi giao dịch tài nguyên số gọn gàng, minh bạch.',
@@ -113,7 +111,8 @@ const copy = {
     ticket: 'Gửi Ticket Hỗ Trợ / Đặt Hàng',
     ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Gửi yêu cầu trực tiếp',
-    ticketIntro: 'Để lại thông tin, Patrick Tech sẽ tiếp nhận và phản hồi qua kênh bạn chọn.',
+    ticketIntro: 'Mở biểu mẫu Google để gửi yêu cầu đặt hàng hoặc bảo hành.',
+    ticketFallbackIntro: 'Điền biểu mẫu bên dưới để gửi yêu cầu đến Patrick Tech.',
     chooseRequestForm: 'Bạn cần hỗ trợ gì?',
     openOrderForm: 'Mở biểu mẫu đặt hàng',
     openWarrantyForm: 'Mở biểu mẫu bảo hành',
@@ -164,12 +163,17 @@ const copy = {
     categories: 'Categories',
     featured: 'Patrick Tech Products',
     viewAll: 'View all',
-    fee: 'Platform fee',
+    paymentNote: 'Pay in VND · After-sales support',
+    skipProducts: 'Skip to products',
+    menu: 'Menu',
+    notifyStock: 'Notify me when available',
+    outOfStock: 'Out of stock',
     verified: 'Verified',
     digital: 'Digital goods',
     delivery: 'Online delivery',
     close: 'Close',
-    noResult: 'Products are not currently available in stock. Please contact an admin to place an order.',
+    noResult: 'There are no products in this category yet.',
+    noSearchResult: (query) => `No products found for '${query}'.`,
     loadingProducts: 'Loading products, please wait!',
     catalogError: 'The latest catalog could not be loaded. Reload the page or contact us on Zalo.',
     footer: 'A clear marketplace for digital resources.',
@@ -198,7 +202,8 @@ const copy = {
     ticket: 'Submit Ticket / Support',
     ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Send a request directly',
-    ticketIntro: 'Leave your details and Patrick Tech will follow up through your chosen channel.',
+    ticketIntro: 'Open a Google form to place an order or request warranty support.',
+    ticketFallbackIntro: 'Use the form below to send a request to Patrick Tech.',
     chooseRequestForm: 'How can we help?',
     openOrderForm: 'Open order form',
     openWarrantyForm: 'Open warranty form',
@@ -242,54 +247,6 @@ const copy = {
 
 const VND_PER_USD = Number(import.meta.env.VITE_USD_EXCHANGE_RATE) || 26000;
 
-// Catalog descriptions are authored in Vietnamese. Translate complete support
-// sentences before individual terms so English product details remain readable.
-const englishCatalogPhrases = [
-  [/📦\s*Định dạng:\s*Link Ưu Đãi/gi, '📦 Format: Discount link'],
-  [/⚠️\s*Lưu ý:/gi, '⚠️ Notes:'],
-  [/Sản phẩm này không bảo hành\s*,?\s*dán link lên là nhận được Plan\.?/gi, 'This product has no warranty. Paste the link to receive the plan.'],
-  [/Link nhận Plan Gemini AI Pro hạn\s*(\d+)\s*months?\.?/gi, 'Gemini AI Pro plan link valid for $1 months.'],
-  [/Không cần thêm thẻ\s*,?\s*không cần sử dụng vpn\.?/gi, 'No card needs to be added and no VPN is required.'],
-  [/Mua về chỉ cần login gmail\s*→\s*dán link\s*→\s*activation Plan\.?/gi, 'After purchase, sign in to Gmail, paste the link, and activate the plan.'],
-  [/Bảo hành 24 giờ mua về sử dụng liền không bảo hành những trường hợp ngâm link quá 24h kể từ lúc mua\.?/gi, 'The link is covered for 24 hours after purchase. Links left unused for more than 24 hours are not covered.'],
-  [/SẢN PHẨM NÀY KHÔNG BẢO HÀNH NẾU BỊ MẤT PLAN HOẶC BAN ACC, VÌ KHÔNG PHẢI ADD FAM MÀ LÀ NÂNG CẤP TRỰC TIẾP TRÊN ACC NÊN CÓ NGUY CƠ BỊ BAN ACC/gi, 'THIS PRODUCT IS NOT COVERED IF THE PLAN IS LOST OR THE ACCOUNT IS BANNED. IT IS A DIRECT ACCOUNT UPGRADE, NOT A FAMILY-PLAN ADDITION, SO ACCOUNT-BAN RISK MAY APPLY.'],
-];
-
-const englishTerms = [
-  [/không bảo hành/gi, 'no warranty'],
-  [/bảo hành/gi, 'warranty'],
-  [/link ưu đãi/gi, 'discount link'],
-  [/định dạng/gi, 'Format'],
-  [/lưu ý/gi, 'Notes'],
-  [/người dùng/gi, 'user'],
-  [/người mua/gi, 'buyer'],
-  [/sử dụng/gi, 'use'],
-  [/không cần/gi, 'not required'],
-  [/mua về/gi, 'after purchase'],
-  [/mất plan/gi, 'lose the plan'],
-  [/ban acc/gi, 'account ban'],
-  [/nâng gói/gi, 'Upgrade'],
-  [/tài khoản/gi, 'Account'],
-  [/bản quyền/gi, 'License'],
-  [/gói/gi, 'Plan'],
-  [/giảm giá/gi, 'Discount'],
-  [/phần mềm/gi, 'Software'],
-  [/tháng/gi, 'months'],
-  [/năm/gi, 'year'],
-  [/liên hệ/gi, 'Contact us'],
-  [/kích hoạt/gi, 'activation'],
-  [/hỗ trợ/gi, 'support'],
-  [/trọn đời/gi, 'lifetime'],
-  [/chính hãng/gi, 'official'],
-];
-
-function translateCatalogText(text, language) {
-  if (!text || language === 'vi') return text;
-  const translatedPhrases = englishCatalogPhrases.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), text);
-  const translatedTerms = englishTerms.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), translatedPhrases);
-  return cleanEnglishDescription(translatedTerms);
-}
-
 const catalogCategoryLabels = {
   premium: { vi: 'Tài khoản Premium', en: 'Premium Accounts' },
   ai: { vi: 'API Key & AI', en: 'API Keys & AI' },
@@ -320,6 +277,7 @@ function localizedCategory(product, language) {
 }
 
 const formatPrice = (value, fallbackText, language) => {
+  if (isOutOfStock(fallbackText)) return language === 'en' ? copy.en.outOfStock : fallbackText;
   if (typeof value === 'number' && value > 0) {
     if (language === 'en') {
       return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value / VND_PER_USD);
@@ -331,21 +289,6 @@ const formatPrice = (value, fallbackText, language) => {
 };
 
 
-function normalizeDescription(text) {
-  if (!text || typeof text !== 'string') return '';
-  return text
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n\n')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((line) => line.replace(/[\t ]+/g, ' ').trim())
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
 function isDescriptionNoise(text, priceText = '') {
   if (!text) return true;
   const normalized = text.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -356,31 +299,17 @@ function isDescriptionNoise(text, priceText = '') {
   return false;
 }
 
-const catalogEntity = /&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g;
-
-function decodeCatalogTitle(title) {
-  if (typeof title !== 'string') return '';
-  if (!title.includes('&')) return title;
-  const decoder = document.createElement('textarea');
-  // Only entity tokens reach the parser. Product titles render as text.
-  return title.replace(catalogEntity, (entity) => {
-    decoder.innerHTML = entity;
-    return decoder.value;
-  });
-}
-
 function normalizeProduct(product) {
-  const title = decodeCatalogTitle(product.title);
-  const cleanedDescription = normalizeDescription(product.description);
+  const { title, description, priceText } = cleanCatalogProduct(product);
   return {
     ...product,
     id: String(product.id ?? product.path ?? title),
     title,
-    category: product.catalogCategory || 'software',
+    catalogCategory: product.catalogCategory || 'software',
+    priceText,
+    outOfStock: isOutOfStock(priceText),
     image: product.image || product.images?.[0] || 'https://stc-zh5.zdn.vn/catalog/thumb-fail.png',
-    badge: 'Sản phẩm của Patrick Tech',
-    description: isDescriptionNoise(cleanedDescription, product.priceText) ? '' : cleanedDescription,
-    sourceType: product.source === 'zalo-catalog' ? 'catalog' : 'web'
+    description: isDescriptionNoise(description, priceText) ? '' : description,
   };
 }
 
@@ -417,7 +346,7 @@ function CatalogDescription({ text }) {
 function Logo({ onClick }) {
   return (
     <a className="logo" href="/" onClick={onClick}>
-      <img src="/patrick-tech-media-icon.svg" alt="" />
+      <img src="/patrick-tech-media-icon.svg" width="34" height="34" alt="Patrick Tech" />
       <span>Patrick Tech Store</span>
     </a>
   );
@@ -467,21 +396,40 @@ function StoreFooter({ language, saved, onHome, onNavigate }) {
   );
 }
 
+const englishBadges = {
+  'Đã xác thực': 'Verified',
+  'Đáng tin cậy': 'Trusted',
+  'Hàng nội bộ': 'In-house',
+  'Tạm dừng': 'Paused',
+};
+
 function ProductCard({ product, language, saved, onToggleSave, onBuy, onViewDescription, onTicket, buyLabel, descriptionLabel, ticketLabel }) {
+  const badge = (language === 'en' && englishBadges[product.badge]) || product.badge;
   return (
-    <article className="product-card">
+    <article className={product.outOfStock ? 'product-card is-out-of-stock' : 'product-card'}>
       <div className="product-visual">
-        <img src={product.image} alt={translateCatalogText(product.title, language)} loading="lazy" />
-        <span className="badge verified-badge"><span className="badge-check">✓</span>{language === 'en' ? 'Patrick Tech product' : 'Sản phẩm của Patrick Tech'}</span>
+        <img src={product.image} alt={product.title} width="258" height="258" loading="lazy" />
+      </div>
+      <div className="product-card-status">
+        {badge && (
+          <span className="badge">
+            {product.badge === 'Đã xác thực' && <span className="badge-check" aria-hidden="true">✓</span>}
+            {badge}
+          </span>
+        )}
         <button className={saved ? 'save-button is-saved' : 'save-button'} aria-label={language === 'en' ? 'Save product' : 'Lưu sản phẩm'} aria-pressed={saved} onClick={() => onToggleSave(product.id)}>♡</button>
       </div>
       <div className="product-info">
         <p>{localizedCategory(product, language)}</p>
-        <h3>{translateCatalogText(product.title, language)}</h3>
+        <h3>{product.title}</h3>
         <strong>{formatPrice(product.price, product.priceText, language)}</strong>
         <div className="product-actions-row">
-          <button className="description-button" aria-label={descriptionLabel} title={descriptionLabel} onClick={() => onViewDescription(product)}>{descriptionLabel}</button>
-          <button className="buy-button" onClick={() => onBuy(product)}>{buyLabel}</button>
+          <button className="description-button" onClick={(event) => onViewDescription(product, event.currentTarget)}>{descriptionLabel}</button>
+          {product.outOfStock ? (
+            <a className="buy-button" href={ZALO_LINK} target="_blank" rel="noreferrer">{copy[language].notifyStock}</a>
+          ) : (
+            <button className="buy-button" onClick={(event) => onBuy(product, event.currentTarget)}>{buyLabel}</button>
+          )}
           <button className="ticket-button" onClick={() => onTicket(product)}>{ticketLabel}</button>
         </div>
       </div>
@@ -500,6 +448,8 @@ function ProductDialog({ closeLabel, onClose, children }) {
     <dialog
       ref={dialog}
       className="product-dialog"
+      role="dialog"
+      aria-modal="true"
       aria-labelledby="product-dialog-title"
       onClose={onClose}
       onClick={(event) => {
@@ -529,7 +479,7 @@ function TicketPage({ language, selectedProduct, productTitle, ticketCode, ticke
       <div className="ticket-page-intro">
         <p className="section-kicker">Patrick Tech Support</p>
         <h1>{supportOnly ? t.supportWarranty : t.ticketTitle}</h1>
-        <p>{t.ticketIntro}</p>
+        <p>{requestForms ? t.ticketIntro : t.ticketFallbackIntro}</p>
         {supportOnly && (
           <a className="button button-outline" href={refundPath} onClick={(event) => onNavigate(event, refundPath)}>
             {refundTitle[language]} <b aria-hidden="true">↗</b>
@@ -625,7 +575,19 @@ function TicketPage({ language, selectedProduct, productTitle, ticketCode, ticke
 }
 
 
-const normalizeSearch = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+function normalizeSearch(text) {
+  return text.toLowerCase().normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/\b(?:office|microsoft)\s*365\b/g, 'microsoft365')
+    .replace(/\b(?:yt|you\s*tube)\b/g, 'youtube')
+    .replace(/\s+/g, '');
+}
+
+function readStoreFilters() {
+  const params = new URLSearchParams(window.location.search);
+  return { query: params.get('q') || '', category: params.get('cat') || 'all' };
+}
 
 function pageFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '') + '/';
@@ -636,7 +598,9 @@ function pageFromLocation() {
 
 export default function App() {
   const [language, setLanguage] = useState(() => readStorePreference(languagePreferenceKey) === 'en' ? 'en' : 'vi');
-  const [query, setQuery] = useState('');
+  const [{ query, category }, setFilters] = useState(readStoreFilters);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const modalOpener = useRef(null);
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
   const [savedProductIds, setSavedProductIds] = useState(readSavedProductIds);
@@ -644,7 +608,6 @@ export default function App() {
   const [catalogStatus, setCatalogStatus] = useState('loading');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activePage, setActivePage] = useState(pageFromLocation);
-  const [activeCategory, setActiveCategory] = useState('all');
   const [ticketSubmitting, setTicketSubmitting] = useState(false);
   const [ticketCode, setTicketCode] = useState('');
   const [ticketProductTitle, setTicketProductTitle] = useState(() => new URLSearchParams(window.location.search).get('product') || '');
@@ -653,30 +616,37 @@ export default function App() {
   const purchaseForm = modal === 'contact' ? getRequestForms(selectedProduct?.title)?.order : null;
   const isLibraryPage = activePage === '/courses/';
   const activeResourceSection = resourceSections.find((section) => section.href === activePage);
-  const localizedProducts = useMemo(() => products.map((product) => ({
-    ...product,
-    title: language === 'en'
-      ? translateCatalogText(product.title, language)
-      : product.title,
-    category: localizedCategory(product, language),
-  })), [products, language]);
-
-  const filteredProducts = useMemo(
-    () => {
-      const search = normalizeSearch(query);
-      return localizedProducts.filter((product) => {
-        const matchesCategory = activeCategory === 'all' || (product.catalogCategory || 'software') === activeCategory;
-        return matchesCategory && (!search || normalizeSearch(
-          [product.title, product.category, product.description].join(' ')
-        ).includes(search));
-      });
-    },
-    [localizedProducts, query, activeCategory]
+  const searchIndex = useMemo(() => products.map((product) => ({
+    product,
+    text: normalizeSearch([product.title, product.description, ...Object.values(catalogCategoryLabels[product.catalogCategory] ?? {})].join(' ')),
+  })).sort((a, b) => Number(a.product.outOfStock) - Number(b.product.outOfStock)), [products]);
+  const visibleCategories = catalogCategoryOptions[language].filter(({ id }) =>
+    id === 'all' || products.some((product) => product.catalogCategory === id)
   );
+  const activeCategory = visibleCategories.some(({ id }) => id === category) ? category : 'all';
+  const categoryProducts = searchIndex.filter(({ product }) =>
+    activeCategory === 'all' || product.catalogCategory === activeCategory
+  );
+  const visibleTags = hashtags.filter((tag) => categoryProducts.some(({ text }) => text.includes(normalizeSearch(tag.slice(1)))));
+  const search = normalizeSearch(query);
+  const filteredProducts = categoryProducts.filter(({ text }) => text.includes(search)).map(({ product }) => product);
+
+  function updateFilters(nextQuery, nextCategory) {
+    setFilters({ query: nextQuery, category: nextCategory });
+    const url = new URL(window.location.href);
+    if (nextQuery.trim()) url.searchParams.set('q', nextQuery);
+    else url.searchParams.delete('q');
+    if (nextCategory === 'all') url.searchParams.delete('cat');
+    else url.searchParams.set('cat', nextCategory);
+    window.history.replaceState(window.history.state, '', url);
+  }
 
   useEffect(() => {
     const restorePage = () => {
       setActivePage(pageFromLocation());
+      setFilters(readStoreFilters());
+      setMenuOpen(false);
+      modalOpener.current = null;
       setSelectedProduct(null);
       setTicketCode('');
       setTicketProductTitle(new URLSearchParams(window.location.search).get('product') || '');
@@ -689,12 +659,15 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     const pageTitles = {
-      '/courses/': language === 'vi' ? 'Thư viện tài liệu' : 'Resource library',
+      '/': 'Premium accounts and digital products',
+      '/courses/': 'Resource library',
+      '/ticket/': 'Orders and warranty support',
       [luckyWheelPath]: luckyWheelTitle[language],
       [refundPath]: refundTitle[language],
     };
     const pageTitle = pageTitles[activePage] ?? activeResourceSection?.label[language];
-    document.title = pageTitle ? `${pageTitle} | Patrick Tech Store` : 'Patrick Tech Store';
+    document.title = (language === 'vi' && pages[activePage]?.title)
+      || (pageTitle ? `${pageTitle} | Patrick Tech Store` : 'Patrick Tech Store');
   }, [activePage, activeResourceSection, language]);
 
   const showNotice = (message) => {
@@ -716,19 +689,31 @@ export default function App() {
     writeStorePreference(savedProductsKey, [...nextIds]);
   };
 
-  const openBuyModal = (product) => {
+  const openBuyModal = (product, opener) => {
+    modalOpener.current = opener;
     setSelectedProduct(product);
     setModal('contact');
   };
 
-  const openDescriptionModal = (product) => {
+  const openDescriptionModal = (product, opener) => {
+    modalOpener.current = opener;
     setSelectedProduct(product);
     setModal('description');
   };
 
-  const selectPage = (page) => {
+  const closeModal = () => {
+    setModal(null);
+    modalOpener.current?.focus({ preventScroll: true });
+    modalOpener.current = null;
+  };
+
+  const selectPage = (page, destination = page) => {
+    modalOpener.current = null;
+    setModal(null);
+    setMenuOpen(false);
     setActivePage(page);
-    window.history.pushState({}, '', page);
+    window.history.pushState({}, '', destination);
+    if (page === '/') setFilters(readStoreFilters());
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -737,6 +722,7 @@ export default function App() {
 
     event.preventDefault();
     if (activePage === page) {
+      setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -777,9 +763,7 @@ export default function App() {
       account.warranty_period && `Hạn bảo hành: ${account.warranty_period}`,
       account.issue_description,
     ].filter(Boolean).join('\n')).join('\n\n') : firstAccount?.issue_description;
-    const productTitle = selectedProduct
-      ? (language === 'en' ? translateCatalogText(selectedProduct.title, 'en') : selectedProduct.title)
-      : ticketProductTitle;
+    const productTitle = selectedProduct?.title || ticketProductTitle;
     try {
       const response = await fetch(`${TICKET_LINK.replace(/\/$/, '')}/api/tickets`, {
         method: 'POST',
@@ -804,13 +788,11 @@ export default function App() {
   };
 
   const openTicketPage = (product = null) => {
-    const title = product ? (language === 'en' ? translateCatalogText(product.title, 'en') : product.title) : '';
+    const title = product?.title || '';
     setSelectedProduct(product);
     setTicketProductTitle(title);
     setTicketCode('');
-    setActivePage('/ticket/');
-    window.history.pushState({}, '', title ? `/ticket/?product=${encodeURIComponent(title)}` : '/ticket/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    selectPage('/ticket/', title ? `/ticket/?product=${encodeURIComponent(title)}` : '/ticket/');
   };
 
   useEffect(() => {
@@ -824,6 +806,7 @@ export default function App() {
         const data = await response.json();
         if (active && Array.isArray(data.products)) {
           setProducts(data.products.map(normalizeProduct));
+          setCatalogStatus('ready');
           try {
             const response = await fetch(TICKET_LINK.replace(/\/$/, '') + '/api/store-admin?public=1', {signal: AbortSignal.timeout(6000)});
             if (response.ok) {
@@ -838,7 +821,6 @@ export default function App() {
               if (active) setProducts([...items.values()].map(normalizeProduct));
             }
           } catch { /* Danh mục Zalo vẫn dùng được khi dịch vụ quản trị tạm ngưng. */ }
-          setCatalogStatus('ready');
         } else if (active) {
           setCatalogStatus('error');
         }
@@ -860,21 +842,33 @@ export default function App() {
 
   return (
     <div id="top">
-      <header className="site-header">
+      {activePage === '/' && <a className="skip-products" href="#products">{t.skipProducts}</a>}
+      <header className="site-header" onKeyDown={(event) => {
+        if (menuOpen && event.key === 'Escape') {
+          setMenuOpen(false);
+          document.getElementById('store-menu-toggle')?.focus();
+        }
+      }}>
         <div className="nav-wrap">
           <Logo onClick={goToStore} />
-          <div className="nav-actions">
-            <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>
-              <BookOpen size={17} aria-hidden="true" />
-              {language === 'vi' ? 'Tài liệu' : 'Resources'}
-            </a>
-            <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
+          <div className="header-controls">
             {storefrontForms ? (
               <a className="ticket-header-button" href={storefrontForms.order} target="_blank" rel="noreferrer">{t.headerOrder}</a>
             ) : (
               <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             )}
-            <button className="language-button" onClick={toggleLanguage}>{t.language}</button>
+            <button id="store-menu-toggle" className="store-menu-toggle" type="button" aria-label={t.menu} aria-expanded={menuOpen} aria-controls="store-nav" onClick={() => setMenuOpen((open) => !open)}>
+              <Menu size={24} aria-hidden="true" />
+            </button>
+            <nav id="store-nav" className={menuOpen ? 'store-nav is-open' : 'store-nav'} aria-label={t.menu}>
+              <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>
+                <BookOpen size={17} aria-hidden="true" />
+                {language === 'vi' ? 'Tài liệu' : 'Resources'}
+              </a>
+              <a className="language-button" href="/ticket/" aria-current={activePage === '/ticket/' ? 'page' : undefined} onClick={(event) => followPageLink(event, '/ticket/')}>{t.supportWarranty}</a>
+              <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
+              <button className="language-button" onClick={toggleLanguage}>{t.language}</button>
+            </nav>
           </div>
         </div>
       </header>
@@ -907,37 +901,41 @@ export default function App() {
               <div className="media-grid"></div>
               <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=960&q=80" alt="Lập trình trên màn hình máy tính" />
               <div className="hero-status"><span></span><div><b>{t.verified}</b><small>{t.digital}</small></div></div>
-              <div className="fee-orb"><span>{t.fee}</span><b>0.50 USD</b></div>
+              <div className="purchase-note">{t.paymentNote}</div>
             </div>
           </div>
         </section>
 
         <section className="search-region" id="explore">
-          <div className="search-bar">
-            <span>⌕</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} />
-            <button onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>{t.find}</button>
-          </div>
+          <form className="search-bar" role="search" onSubmit={(event) => {
+            event.preventDefault();
+            document.getElementById('products')?.focus();
+          }}>
+            <span aria-hidden="true">⌕</span>
+            <input type="search" value={query} onChange={(event) => updateFilters(event.target.value, category)} placeholder={t.search} aria-label={t.find} />
+            <button type="submit">{t.find}</button>
+          </form>
           <div className="category-row">
             <span>{t.categories}</span>
-            {categories[language].map((category) => <button key={category} onClick={() => setQuery(category)}>{category}</button>)}
-            {hashtags.map((tag) => <button key={tag} className="tag-chip" onClick={() => setQuery(tag.replace('#', ''))}>{tag}</button>)}
+            {visibleCategories.filter(({ id }) => id !== 'all').map(({ id, label }) => (
+              <button key={id} onClick={() => updateFilters('', id)}>{catalogCategoryLabels[id]?.[language] || label}</button>
+            ))}
+            {visibleTags.map((tag) => <button key={tag} className="tag-chip" onClick={() => updateFilters(tag.slice(1), activeCategory)}>{tag}</button>)}
           </div>
         </section>
 
-          <section className="content-section products-section" id="products">
+          <section className="content-section products-section" id="products" tabIndex={-1}>
             <div className="section-heading">
               <div><p className="section-kicker">{t.delivery}</p><h2>{t.featured}</h2></div>
-              <a href="#products">{t.viewAll} <b>↗</b></a>
+              <a href="#products" onClick={() => updateFilters('', 'all')}>{t.viewAll} <b>↗</b></a>
             </div>
-            <div className="product-category-picker" role="tablist" aria-label={t.categories}>
-              {catalogCategoryOptions[language].map((category) => (
+            <div className="product-category-picker" role="group" aria-label={t.categories}>
+              {visibleCategories.map((category) => (
                 <button
                   key={category.id}
-                  role="tab"
-                  aria-selected={activeCategory === category.id}
+                  aria-pressed={activeCategory === category.id}
                   className={activeCategory === category.id ? 'is-active' : ''}
-                  onClick={() => setActiveCategory(category.id)}
+                  onClick={() => updateFilters(query, category.id)}
                 >
                   {category.label}
                 </button>
@@ -962,7 +960,7 @@ export default function App() {
                 />
               )) : (
                 <div className="empty-state">
-                  <p>{t.noResult}</p>
+                  <p role="status">{search ? t.noSearchResult(query.trim()) : t.noResult}</p>
                   <div className="empty-state-actions">
                     <a className="button contact-action contact-action-zalo" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
                     <a className="button contact-action contact-action-telegram" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
@@ -984,15 +982,15 @@ export default function App() {
       {notice && <div className="toast">{notice}</div>}
 
       {modal && (
-        <ProductDialog closeLabel={t.close} onClose={() => setModal(null)}>
+        <ProductDialog closeLabel={t.close} onClose={closeModal}>
           {modal === 'description' ? (
             <div className="contact-sheet">
               <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
               <h2 id="product-dialog-title">{t.viewDescription}</h2>
               <div className="product-detail-summary">
-                <img src={selectedProduct?.image} alt="" />
+                <img src={selectedProduct?.image} alt="" width="96" height="96" />
                 <div>
-                  <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
+                  <p className="contact-product">{selectedProduct?.title}</p>
                   <dl className="detail-list">
                     <div><dt>{t.priceLabel}</dt><dd>{formatPrice(selectedProduct?.price, selectedProduct?.priceText, language)}</dd></div>
                     <div><dt>{t.sellerLabel}</dt><dd>{selectedProduct?.sellerName || 'Patrick Tech Media'}</dd></div>
@@ -1001,19 +999,21 @@ export default function App() {
               </div>
               <div className="description-sheet">
                 {selectedProduct?.description
-                  ? <CatalogDescription text={language === 'en'
-                    ? translateCatalogText(selectedProduct.description, 'en')
-                    : selectedProduct.description} />
+                  ? <CatalogDescription text={selectedProduct.description} />
                   : t.noDescription}
               </div>
               {selectedProduct?.path ? <a className="catalog-link" href={selectedProduct.path} target="_blank" rel="noreferrer">{t.catalogLink}</a> : null}
-              <button className="button button-primary button-full" onClick={() => setModal('contact')}>{t.contactToBuy}</button>
+              {selectedProduct?.outOfStock ? (
+                <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.notifyStock}</a>
+              ) : (
+                <button className="button button-primary button-full" onClick={() => setModal('contact')}>{t.contactToBuy}</button>
+              )}
             </div>
           ) : (
             <div className="contact-sheet">
               <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
               <h2 id="product-dialog-title">{t.contactTitle}</h2>
-              <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
+              <p className="contact-product">{selectedProduct?.title}</p>
               <div className="contact-links">
                 {purchaseForm && <a className="button button-primary button-full" href={purchaseForm} target="_blank" rel="noreferrer">{t.openOrderForm}</a>}
                 <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>

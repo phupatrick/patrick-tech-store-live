@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { writeStoreSeo } from './scripts/build-seo.mjs';
 
 export default defineConfig({
   plugins: [
@@ -17,6 +18,7 @@ export default defineConfig({
           await mkdir(directory, { recursive: true });
           await copyFile(resolve(root, 'index.html'), resolve(directory, 'index.html'));
         }
+        await writeStoreSeo(root, await readFile(resolve(root, 'index.html'), 'utf8'));
 
         const adminDirectory = resolve(root, 'quanly');
         const adminIndex = resolve(adminDirectory, 'index.html');
