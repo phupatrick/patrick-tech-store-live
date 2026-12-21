@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 
 import { cleanEnglishDescription } from './utils/translationDictionary';
@@ -9,6 +9,30 @@ const ZALO_LINK = 'https://zalo.me/0933684560';
 const TELEGRAM_LINK = 'https://t.me/Patrick_Tech_Fullapp';
 const TICKET_LINK = import.meta.env.VITE_TICKET_URL || 'https://telegram-ticket-system.vercel.app/';
 
+
+const languagePreferenceKey = 'patrick-tech-store:language:v1';
+const savedProductsKey = 'patrick-tech-store:saved-products:v1';
+
+function readStorePreference(key) {
+  try {
+    return JSON.parse(window.localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeStorePreference(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // The current page still works when storage is unavailable.
+  }
+}
+
+function readSavedProductIds() {
+  const ids = readStorePreference(savedProductsKey);
+  return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []);
+}
 
 const hashtags = ['#chatgpt', '#youtubepremium', '#canva', '#duolingo', '#adobe', '#capcut', '#notion', '#grok', '#office365', '#spotify', '#netflix', '#figma'];
 const categories = {
@@ -298,10 +322,26 @@ function isDescriptionNoise(text, priceText = '') {
   return false;
 }
 
+const catalogEntity = /&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g;
+
+function decodeCatalogTitle(title) {
+  if (typeof title !== 'string') return '';
+  if (!title.includes('&')) return title;
+  const decoder = document.createElement('textarea');
+  // Only entity tokens reach the parser. Product titles render as text.
+  return title.replace(catalogEntity, (entity) => {
+    decoder.innerHTML = entity;
+    return decoder.value;
+  });
+}
+
 function normalizeProduct(product) {
+  const title = decodeCatalogTitle(product.title);
   const cleanedDescription = normalizeDescription(product.description);
   return {
     ...product,
+    id: String(product.id ?? product.path ?? title),
+    title,
     category: product.catalogCategory || 'software',
     image: product.image || product.images?.[0] || 'https://stc-zh5.zdn.vn/catalog/thumb-fail.png',
     badge: 'Sản phẩm của Patrick Tech',
@@ -393,20 +433,13 @@ function StoreFooter({ language, saved, onHome, onNavigate }) {
   );
 }
 
-function ProductCard({ product, language, onSave, onBuy, onViewDescription, onTicket, buyLabel, descriptionLabel, ticketLabel }) {
-  const [saved, setSaved] = useState(false);
-
-  const toggleSave = () => {
-    setSaved((current) => !current);
-    onSave(!saved);
-  };
-
+function ProductCard({ product, language, saved, onToggleSave, onBuy, onViewDescription, onTicket, buyLabel, descriptionLabel, ticketLabel }) {
   return (
     <article className="product-card">
       <div className="product-visual">
         <img src={product.image} alt={translateCatalogText(product.title, language)} loading="lazy" />
         <span className="badge verified-badge"><span className="badge-check">✓</span>{language === 'en' ? 'Patrick Tech product' : 'Sản phẩm của Patrick Tech'}</span>
-        <button className={saved ? 'save-button is-saved' : 'save-button'} aria-label={language === 'en' ? 'Save product' : 'Lưu sản phẩm'} onClick={toggleSave}>♡</button>
+        <button className={saved ? 'save-button is-saved' : 'save-button'} aria-label={language === 'en' ? 'Save product' : 'Lưu sản phẩm'} aria-pressed={saved} onClick={() => onToggleSave(product.id)}>♡</button>
       </div>
       <div className="product-info">
         <p>{localizedCategory(product, language)}</p>
@@ -419,6 +452,31 @@ function ProductCard({ product, language, onSave, onBuy, onViewDescription, onTi
         </div>
       </div>
     </article>
+  );
+}
+
+function ProductDialog({ closeLabel, onClose, children }) {
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    if (!dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="product-dialog"
+      aria-labelledby="product-dialog-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      <section className="modal">
+        <button className="modal-close" aria-label={closeLabel} onClick={() => dialog.current.close()}>×</button>
+        {children}
+      </section>
+    </dialog>
   );
 }
 
@@ -532,11 +590,11 @@ function pageFromLocation() {
 }
 
 export default function App() {
-  const [language, setLanguage] = useState('vi');
+  const [language, setLanguage] = useState(() => readStorePreference(languagePreferenceKey) === 'en' ? 'en' : 'vi');
   const [query, setQuery] = useState('');
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
-  const [saved, setSaved] = useState(0);
+  const [savedProductIds, setSavedProductIds] = useState(readSavedProductIds);
   const [products, setProducts] = useState([]);
   const [catalogStatus, setCatalogStatus] = useState('loading');
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -596,6 +654,20 @@ export default function App() {
   const showNotice = (message) => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2600);
+  };
+
+  const toggleLanguage = () => {
+    const nextLanguage = language === 'vi' ? 'en' : 'vi';
+    setLanguage(nextLanguage);
+    writeStorePreference(languagePreferenceKey, nextLanguage);
+  };
+
+  const toggleSavedProduct = (id) => {
+    const nextIds = new Set(savedProductIds);
+    if (nextIds.has(id)) nextIds.delete(id);
+    else nextIds.add(id);
+    setSavedProductIds(nextIds);
+    writeStorePreference(savedProductsKey, [...nextIds]);
   };
 
   const openBuyModal = (product) => {
@@ -752,7 +824,7 @@ export default function App() {
             </a>
             <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
             <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
-            <button className="language-button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}>{t.language}</button>
+            <button className="language-button" onClick={toggleLanguage}>{t.language}</button>
           </div>
         </div>
       </header>
@@ -826,10 +898,11 @@ export default function App() {
             <div className="product-grid">
               {catalogStatus === 'loading' ? null : filteredProducts.length ? filteredProducts.map((product) => (
                 <ProductCard
-                  key={product.id || product.title}
+                  key={product.id}
                   product={product}
                   language={language}
-                  onSave={(wasSaved) => setSaved((count) => count + (wasSaved ? 1 : -1))}
+                  saved={savedProductIds.has(product.id)}
+                  onToggleSave={toggleSavedProduct}
                   onBuy={openBuyModal}
                   onTicket={openTicketPage}
                   onViewDescription={openDescriptionModal}
@@ -852,51 +925,48 @@ export default function App() {
         </>}
       </main>
 
-      <StoreFooter language={language} saved={saved} onHome={goToStore} onNavigate={followPageLink} />
+      <StoreFooter language={language} saved={savedProductIds.size} onHome={goToStore} onNavigate={followPageLink} />
 
       {notice && <div className="toast">{notice}</div>}
 
       {modal && (
-        <div className="modal-backdrop" onMouseDown={() => setModal(null)}>
-          <section className="modal" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="modal-close" aria-label={t.close} onClick={() => setModal(null)}>×</button>
-            {modal === 'description' ? (
-              <div className="contact-sheet">
-                <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
-                <h2>{t.viewDescription}</h2>
-                <div className="product-detail-summary">
-                  <img src={selectedProduct?.image} alt="" />
-                  <div>
-                    <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
-                    <dl className="detail-list">
-                      <div><dt>{t.priceLabel}</dt><dd>{formatPrice(selectedProduct?.price, selectedProduct?.priceText, language)}</dd></div>
-                      <div><dt>{t.sellerLabel}</dt><dd>{selectedProduct?.sellerName || 'Patrick Tech Media'}</dd></div>
-                    </dl>
-                  </div>
-                </div>
-                <div className="description-sheet">
-                  {selectedProduct?.description
-                    ? <CatalogDescription text={language === 'en'
-                      ? translateCatalogText(selectedProduct.description, 'en')
-                      : selectedProduct.description} />
-                    : t.noDescription}
-                </div>
-                {selectedProduct?.path ? <a className="catalog-link" href={selectedProduct.path} target="_blank" rel="noreferrer">{t.catalogLink}</a> : null}
-                <button className="button button-primary button-full" onClick={() => setModal('contact')}>{t.buyNow}</button>
-              </div>
-            ) : (
-              <div className="contact-sheet">
-                <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
-                <h2>{t.contactTitle}</h2>
-                <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
-                <div className="contact-links">
-                  <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
-                  <a className="button button-secondary button-full" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
+        <ProductDialog closeLabel={t.close} onClose={() => setModal(null)}>
+          {modal === 'description' ? (
+            <div className="contact-sheet">
+              <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
+              <h2 id="product-dialog-title">{t.viewDescription}</h2>
+              <div className="product-detail-summary">
+                <img src={selectedProduct?.image} alt="" />
+                <div>
+                  <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
+                  <dl className="detail-list">
+                    <div><dt>{t.priceLabel}</dt><dd>{formatPrice(selectedProduct?.price, selectedProduct?.priceText, language)}</dd></div>
+                    <div><dt>{t.sellerLabel}</dt><dd>{selectedProduct?.sellerName || 'Patrick Tech Media'}</dd></div>
+                  </dl>
                 </div>
               </div>
-            )}
-          </section>
-        </div>
+              <div className="description-sheet">
+                {selectedProduct?.description
+                  ? <CatalogDescription text={language === 'en'
+                    ? translateCatalogText(selectedProduct.description, 'en')
+                    : selectedProduct.description} />
+                  : t.noDescription}
+              </div>
+              {selectedProduct?.path ? <a className="catalog-link" href={selectedProduct.path} target="_blank" rel="noreferrer">{t.catalogLink}</a> : null}
+              <button className="button button-primary button-full" onClick={() => setModal('contact')}>{t.buyNow}</button>
+            </div>
+          ) : (
+            <div className="contact-sheet">
+              <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
+              <h2 id="product-dialog-title">{t.contactTitle}</h2>
+              <p className="contact-product">{language === 'en' ? translateCatalogText(selectedProduct?.title, 'en') : selectedProduct?.title}</p>
+              <div className="contact-links">
+                <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
+                <a className="button button-secondary button-full" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
+              </div>
+            </div>
+          )}
+        </ProductDialog>
       )}
     </div>
   );
