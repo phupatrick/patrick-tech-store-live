@@ -1,28 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Menu } from 'lucide-react';
 import { cleanCatalogProduct, isOutOfStock } from './catalog-text.js';
-import { pages, TELEGRAM_LINK, ZALO_LINK } from './store-metadata.js';
+import { BRAND_NOTE, categories as catalogCategoryLabels, googleFormUrl, MEDIA_URL, pages, STORE_LOGO, TELEGRAM_LINK, ZALO_LINK } from './store-metadata.js';
 import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
 import { RefundCalculator, refundPath, refundTitle } from './RefundCalculator.jsx';
 
 const TICKET_LINK = import.meta.env.VITE_TICKET_URL || 'https://telegram-ticket-system.vercel.app/';
 
-
-function googleFormUrl(configuredUrl, product, productEntry) {
-  try {
-    const url = new URL(configuredUrl);
-    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
-    const shortLink = url.hostname === 'forms.gle' && /^\/[A-Za-z0-9]+\/?$/.test(url.pathname);
-    const responderLink = url.hostname === 'docs.google.com' && /^\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[A-Za-z0-9_-]+\/viewform\/?$/.test(url.pathname);
-    if (!shortLink && !responderLink) return null;
-    if (responderLink && product && /^entry\.\d+$/.test(productEntry)) {
-      url.searchParams.set(productEntry, product);
-    }
-    return url.href;
-  } catch {
-    return null;
-  }
-}
 
 function getRequestForms(product) {
   const order = googleFormUrl(import.meta.env.VITE_ORDER_FORM_URL, product, import.meta.env.VITE_ORDER_FORM_PRODUCT_ENTRY);
@@ -31,6 +15,12 @@ function getRequestForms(product) {
 }
 
 const storefrontForms = getRequestForms();
+const staticLandingElement = document.querySelector('[data-store-landing]');
+const staticLanding = staticLandingElement && {
+  route: staticLandingElement.dataset.storeLanding,
+  title: staticLandingElement.dataset.storeTitle,
+  content: staticLandingElement.innerHTML,
+};
 
 const languagePreferenceKey = 'patrick-tech-store:language:v1';
 const savedProductsKey = 'patrick-tech-store:saved-products:v1';
@@ -247,29 +237,7 @@ const copy = {
 
 const VND_PER_USD = Number(import.meta.env.VITE_USD_EXCHANGE_RATE) || 26000;
 
-const catalogCategoryLabels = {
-  premium: { vi: 'Tài khoản Premium', en: 'Premium Accounts' },
-  ai: { vi: 'API Key & AI', en: 'API Keys & AI' },
-  social: { vi: 'Mạng xã hội', en: 'Social Growth' },
-  software: { vi: 'Code, Tool & Phần mềm', en: 'Code, Tools & Software' },
-};
-
-const catalogCategoryOptions = {
-  vi: [
-    { id: 'all', label: 'Tất cả' },
-    { id: 'premium', label: 'Tài khoản Premium' },
-    { id: 'ai', label: 'API Key' },
-    { id: 'social', label: 'Mạng xã hội' },
-    { id: 'software', label: 'Sản phẩm Code & Tool' },
-  ],
-  en: [
-    { id: 'all', label: 'All' },
-    { id: 'premium', label: 'Premium Accounts' },
-    { id: 'ai', label: 'API Keys' },
-    { id: 'social', label: 'Social Growth' },
-    { id: 'software', label: 'Code & Tools' },
-  ],
-};
+const catalogCategoryOptions = Object.keys(catalogCategoryLabels);
 
 function localizedCategory(product, language) {
   const category = product?.catalogCategory;
@@ -280,7 +248,7 @@ const formatPrice = (value, fallbackText, language) => {
   if (isOutOfStock(fallbackText)) return language === 'en' ? copy.en.outOfStock : fallbackText;
   if (typeof value === 'number' && value > 0) {
     if (language === 'en') {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value / VND_PER_USD);
+      return '≈' + new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value / VND_PER_USD);
     }
     return `${new Intl.NumberFormat('vi-VN').format(value)}đ`;
   }
@@ -288,6 +256,14 @@ const formatPrice = (value, fallbackText, language) => {
   return fallbackText || 'Liên hệ';
 };
 
+
+function ProductPrice({ product, language }) {
+  const approximate = language === 'en' && product?.price > 0 && !isOutOfStock(product.priceText);
+  return <>
+    <strong>{formatPrice(product?.price, product?.priceText, language)}</strong>
+    {approximate && <small className="vnd-payment-note">Thanh toán bằng VNĐ</small>}
+  </>;
+}
 
 function isDescriptionNoise(text, priceText = '') {
   if (!text) return true;
@@ -308,6 +284,7 @@ function normalizeProduct(product) {
     catalogCategory: product.catalogCategory || 'software',
     priceText,
     outOfStock: isOutOfStock(priceText),
+    seoPath: product.catalogCategory !== 'social' && /^\/san-pham\/[a-z0-9-]+\/$/.test(product.seoPath ?? '') ? product.seoPath : null,
     image: product.image || product.images?.[0] || 'https://stc-zh5.zdn.vn/catalog/thumb-fail.png',
     description: isDescriptionNoise(description, priceText) ? '' : description,
   };
@@ -346,7 +323,7 @@ function CatalogDescription({ text }) {
 function Logo({ onClick }) {
   return (
     <a className="logo" href="/" onClick={onClick}>
-      <img src="/patrick-tech-media-icon.svg" width="34" height="34" alt="Patrick Tech" />
+      <img src={STORE_LOGO} width="34" height="34" alt="Patrick Tech" />
       <span>Patrick Tech Store</span>
     </a>
   );
@@ -362,6 +339,7 @@ function StoreFooter({ language, saved, onHome, onNavigate }) {
         <div className="store-footer-brand">
           <Logo onClick={onHome} />
           <p>{t.footer}</p>
+          <p>{BRAND_NOTE} · <a href={MEDIA_URL}>patricktechmedia.com</a></p>
         </div>
         <section>
           <h2>{t.footerShop}</h2>
@@ -381,7 +359,8 @@ function StoreFooter({ language, saved, onHome, onNavigate }) {
         <section>
           <h2>{t.footerCompany}</h2>
           <ul>
-            <li><a href={`${media}/about/`}>{t.footerAbout}</a></li>
+            <li><a href="/gioi-thieu/">{t.footerAbout}</a></li>
+            <li><a href="/cau-hoi-thuong-gap/">{language === 'vi' ? 'Câu hỏi thường gặp' : 'FAQ'}</a></li>
             <li><a href={`${media}/contact/`}>{t.footerContact}</a></li>
             <li><a href={`${media}/privacy/`}>{t.footerPrivacy}</a></li>
             <li><a href={`${media}/terms/`}>{t.footerTerms}</a></li>
@@ -399,12 +378,12 @@ function StoreFooter({ language, saved, onHome, onNavigate }) {
 const englishBadges = {
   'Đã xác thực': 'Verified',
   'Đáng tin cậy': 'Trusted',
-  'Hàng nội bộ': 'In-house',
-  'Tạm dừng': 'Paused',
+  'Patrick Tech cung cấp': 'Provided by Patrick Tech',
 };
 
 function ProductCard({ product, language, saved, onToggleSave, onBuy, onViewDescription, onTicket, buyLabel, descriptionLabel, ticketLabel }) {
-  const badge = (language === 'en' && englishBadges[product.badge]) || product.badge;
+  const sourceBadge = product.badge === 'Hàng nội bộ' ? 'Patrick Tech cung cấp' : product.badge;
+  const badge = sourceBadge === 'Tạm dừng' ? '' : (language === 'en' && englishBadges[sourceBadge]) || sourceBadge;
   return (
     <article className={product.outOfStock ? 'product-card is-out-of-stock' : 'product-card'}>
       <div className="product-visual">
@@ -421,8 +400,8 @@ function ProductCard({ product, language, saved, onToggleSave, onBuy, onViewDesc
       </div>
       <div className="product-info">
         <p>{localizedCategory(product, language)}</p>
-        <h3>{product.title}</h3>
-        <strong>{formatPrice(product.price, product.priceText, language)}</strong>
+        <h3>{product.seoPath ? <a href={product.seoPath}>{product.title}</a> : product.title}</h3>
+        <ProductPrice product={product} language={language} />
         <div className="product-actions-row">
           <button className="description-button" onClick={(event) => onViewDescription(product, event.currentTarget)}>{descriptionLabel}</button>
           {product.outOfStock ? (
@@ -591,7 +570,7 @@ function readStoreFilters() {
 
 function pageFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '') + '/';
-  return path === '/courses/' || path === '/ticket/' || path === refundPath || path === luckyWheelPath || resourceSections.some((section) => section.href === path)
+  return path === staticLanding?.route || path === '/courses/' || path === '/ticket/' || path === refundPath || path === luckyWheelPath || resourceSections.some((section) => section.href === path)
     ? path
     : '/';
 }
@@ -620,9 +599,12 @@ export default function App() {
     product,
     text: normalizeSearch([product.title, product.description, ...Object.values(catalogCategoryLabels[product.catalogCategory] ?? {})].join(' ')),
   })).sort((a, b) => Number(a.product.outOfStock) - Number(b.product.outOfStock)), [products]);
-  const visibleCategories = catalogCategoryOptions[language].filter(({ id }) =>
-    id === 'all' || products.some((product) => product.catalogCategory === id)
-  );
+  const visibleCategories = [
+    { id: 'all', label: language === 'vi' ? 'Tất cả' : 'All' },
+    ...catalogCategoryOptions.filter((id) => products.some((product) => product.catalogCategory === id))
+      .map((id) => ({ id, label: catalogCategoryLabels[id][language] })),
+  ];
+  const isStaticLanding = activePage === staticLanding?.route;
   const activeCategory = visibleCategories.some(({ id }) => id === category) ? category : 'all';
   const categoryProducts = searchIndex.filter(({ product }) =>
     activeCategory === 'all' || product.catalogCategory === activeCategory
@@ -634,7 +616,8 @@ export default function App() {
   function updateFilters(nextQuery, nextCategory) {
     setFilters({ query: nextQuery, category: nextCategory });
     const url = new URL(window.location.href);
-    if (nextQuery.trim()) url.searchParams.set('q', nextQuery);
+    const trimmed = nextQuery.trim();
+    if (trimmed) url.searchParams.set('q', trimmed);
     else url.searchParams.delete('q');
     if (nextCategory === 'all') url.searchParams.delete('cat');
     else url.searchParams.set('cat', nextCategory);
@@ -657,7 +640,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = language;
+    document.documentElement.lang = isStaticLanding ? 'vi' : language;
+    if (isStaticLanding) {
+      document.title = staticLanding.title;
+      return;
+    }
     const pageTitles = {
       '/': 'Premium accounts and digital products',
       '/courses/': 'Resource library',
@@ -668,7 +655,7 @@ export default function App() {
     const pageTitle = pageTitles[activePage] ?? activeResourceSection?.label[language];
     document.title = (language === 'vi' && pages[activePage]?.title)
       || (pageTitle ? `${pageTitle} | Patrick Tech Store` : 'Patrick Tech Store');
-  }, [activePage, activeResourceSection, language]);
+  }, [activePage, activeResourceSection, isStaticLanding, language]);
 
   const showNotice = (message) => {
     setNotice(message);
@@ -852,11 +839,7 @@ export default function App() {
         <div className="nav-wrap">
           <Logo onClick={goToStore} />
           <div className="header-controls">
-            {storefrontForms ? (
-              <a className="ticket-header-button" href="/ticket/" aria-current={activePage === '/ticket/' ? 'page' : undefined} onClick={(event) => followPageLink(event, '/ticket/')}>{t.headerOrder}</a>
-            ) : (
-              <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
-            )}
+            <a className="ticket-header-button" href="/ticket/" aria-current={activePage === '/ticket/' ? 'page' : undefined} onClick={(event) => followPageLink(event, '/ticket/')}>{t.headerOrder}</a>
             <button id="store-menu-toggle" className="store-menu-toggle" type="button" aria-label={t.menu} aria-expanded={menuOpen} aria-controls="store-nav" onClick={() => setMenuOpen((open) => !open)}>
               <Menu size={24} aria-hidden="true" />
             </button>
@@ -865,16 +848,20 @@ export default function App() {
                 <BookOpen size={17} aria-hidden="true" />
                 {language === 'vi' ? 'Tài liệu' : 'Resources'}
               </a>
-              <a className="language-button" href="/ticket/" aria-current={activePage === '/ticket/' ? 'page' : undefined} onClick={(event) => followPageLink(event, '/ticket/')}>{t.supportWarranty}</a>
-              <a className="domain-button" href="https://patricktechmedia.com" target="_blank" rel="noreferrer">{t.visitSite}</a>
-              <button className="language-button" onClick={toggleLanguage}>{t.language}</button>
+              <a className="language-button" href="/gioi-thieu/" aria-current={activePage === '/gioi-thieu/' ? 'page' : undefined}>{t.footerAbout}</a>
+              <a className="language-button" href="/cau-hoi-thuong-gap/" aria-current={activePage === '/cau-hoi-thuong-gap/' ? 'page' : undefined}>{language === 'vi' ? 'Câu hỏi thường gặp' : 'FAQ'}</a>
+              <a className="domain-button" href={MEDIA_URL} target="_blank" rel="noreferrer">{t.visitSite}</a>
+              {!isStaticLanding && <button className="language-button" onClick={toggleLanguage}>{t.language}</button>}
             </nav>
           </div>
         </div>
       </header>
 
       <main>
-        {activePage === luckyWheelPath ? (
+        {isStaticLanding ? (
+          // The build escapes catalog text before writing the static article.
+          <article className="seo-landing" dangerouslySetInnerHTML={{ __html: staticLanding.content }} />
+        ) : activePage === luckyWheelPath ? (
           <LuckyWheelPage language={language} onNavigate={followPageLink} zaloLink={ZALO_LINK} telegramLink={TELEGRAM_LINK} />
         ) : isLibraryPage ? (
           <ResourceLibrary language={language} onBackToStore={goToStore} onOpenSection={followPageLink} />
@@ -918,7 +905,7 @@ export default function App() {
           <div className="category-row">
             <span>{t.categories}</span>
             {visibleCategories.filter(({ id }) => id !== 'all').map(({ id, label }) => (
-              <button key={id} onClick={() => updateFilters('', id)}>{catalogCategoryLabels[id]?.[language] || label}</button>
+              <button key={id} onClick={() => updateFilters('', id)}>{label}</button>
             ))}
             {visibleTags.map((tag) => <button key={tag} className="tag-chip" onClick={() => updateFilters(tag.slice(1), activeCategory)}>{tag}</button>)}
           </div>
@@ -943,7 +930,7 @@ export default function App() {
             </div>
             {catalogStatus === 'loading' && <p className="catalog-note">{t.loadingProducts}</p>}
             {catalogStatus === 'error' && <p className="catalog-note is-warning">{t.catalogError}</p>}
-            <div className="product-grid">
+            <div className="product-grid" aria-busy={catalogStatus === 'loading'}>
               {catalogStatus === 'loading' ? null : filteredProducts.length ? filteredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -992,7 +979,7 @@ export default function App() {
                 <div>
                   <p className="contact-product">{selectedProduct?.title}</p>
                   <dl className="detail-list">
-                    <div><dt>{t.priceLabel}</dt><dd>{formatPrice(selectedProduct?.price, selectedProduct?.priceText, language)}</dd></div>
+                    <div><dt>{t.priceLabel}</dt><dd><ProductPrice product={selectedProduct} language={language} /></dd></div>
                     <div><dt>{t.sellerLabel}</dt><dd>{selectedProduct?.sellerName || 'Patrick Tech Media'}</dd></div>
                   </dl>
                 </div>
@@ -1002,6 +989,7 @@ export default function App() {
                   ? <CatalogDescription text={selectedProduct.description} />
                   : t.noDescription}
               </div>
+              {selectedProduct?.seoPath && <a className="catalog-link" href={selectedProduct.seoPath}>{language === 'vi' ? 'Xem trang sản phẩm' : 'View product page'}</a>}
               {selectedProduct?.path ? <a className="catalog-link" href={selectedProduct.path} target="_blank" rel="noreferrer">{t.catalogLink}</a> : null}
               {selectedProduct?.outOfStock ? (
                 <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.notifyStock}</a>
@@ -1026,8 +1014,3 @@ export default function App() {
     </div>
   );
 }
-
-
-
-
-

@@ -1,11 +1,11 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { writeStoreSeo } from './scripts/build-seo.mjs';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     {
@@ -13,12 +13,7 @@ export default defineConfig({
       apply: 'build',
       async closeBundle() {
         const root = resolve('dist');
-        for (const route of ['courses', 'courses/guides', 'courses/patrick-tech', 'ticket', 'ticket/tinh-tien-hoan', 'quay-thuong']) {
-          const directory = resolve(root, route);
-          await mkdir(directory, { recursive: true });
-          await copyFile(resolve(root, 'index.html'), resolve(directory, 'index.html'));
-        }
-        await writeStoreSeo(root, await readFile(resolve(root, 'index.html'), 'utf8'));
+        await writeStoreSeo(root, await readFile(resolve(root, 'index.html'), 'utf8'), loadEnv(mode, process.cwd(), 'VITE_'));
 
         const adminDirectory = resolve(root, 'quanly');
         const adminIndex = resolve(adminDirectory, 'index.html');
@@ -35,4 +30,4 @@ export default defineConfig({
       },
     },
   ],
-});
+}));

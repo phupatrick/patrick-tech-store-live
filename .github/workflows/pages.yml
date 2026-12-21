@@ -22,14 +22,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
+          node-version: 22
       - run: npm ci
+      - run: npm test
       - run: node scripts/build-catalog.mjs
       - run: npm run build
         env:
+          PAGES_REUSE_PRODUCT_SLUGS: '1'
+          VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.VITE_GOOGLE_SITE_VERIFICATION }}
+          VITE_BING_SITE_VERIFICATION: ${{ vars.VITE_BING_SITE_VERIFICATION }}
           VITE_ORDER_FORM_URL: ${{ vars.VITE_ORDER_FORM_URL }}
           VITE_WARRANTY_FORM_URL: ${{ vars.VITE_WARRANTY_FORM_URL }}
           VITE_ORDER_FORM_PRODUCT_ENTRY: ${{ vars.VITE_ORDER_FORM_PRODUCT_ENTRY }}
