@@ -96,7 +96,7 @@ const copy = {
     footerPrivacy: 'Quyền riêng tư',
     footerTerms: 'Điều khoản sử dụng',
     saved: 'sản phẩm đã lưu',
-    headerOrder: 'Đặt hàng',
+    headerOrder: 'Đặt hàng / Bảo hành',
     contactToBuy: 'Liên hệ mua hàng',
     viewDescription: '\u004d\u00f4 t\u1ea3',
     priceLabel: 'Gi\u00e1',
@@ -187,7 +187,7 @@ const copy = {
     footerPrivacy: 'Privacy',
     footerTerms: 'Terms of use',
     saved: 'saved products',
-    headerOrder: 'Order',
+    headerOrder: 'Orders / Warranty',
     contactToBuy: 'Contact us to buy',
     viewDescription: 'Description',
     priceLabel: 'Price',
@@ -853,7 +853,7 @@ export default function App() {
           <Logo onClick={goToStore} />
           <div className="header-controls">
             {storefrontForms ? (
-              <a className="ticket-header-button" href={storefrontForms.order} target="_blank" rel="noreferrer">{t.headerOrder}</a>
+              <a className="ticket-header-button" href="/ticket/" aria-current={activePage === '/ticket/' ? 'page' : undefined} onClick={(event) => followPageLink(event, '/ticket/')}>{t.headerOrder}</a>
             ) : (
               <button className="ticket-header-button" onClick={() => openTicketPage()}>{t.supportWarranty}</button>
             )}
