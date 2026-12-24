@@ -139,8 +139,27 @@
   min-height: 44px;
 }
 
-.refund-receipt-actions .button:hover {
+.refund-receipt-file-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 2 1 248px;
+  min-width: 0;
+  gap: 8px;
+}
+
+.refund-receipt-file-actions .button {
+  min-width: 0;
+  padding-inline: 10px;
+  text-align: center;
+}
+
+.refund-receipt-actions .button:hover:not(:disabled) {
   background: var(--panel);
+}
+
+.refund-receipt-actions .button:disabled {
+  opacity: .65;
+  cursor: wait;
 }
 
 .refund-receipt-actions .button:focus-visible {

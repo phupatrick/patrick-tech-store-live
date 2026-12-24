@@ -24,6 +24,11 @@ const copy = {
     receipt: 'Hóa đơn hoàn tiền dự kiến',
     copyReceipt: 'Sao chép hóa đơn',
     printReceipt: 'In hóa đơn',
+    downloadReceipt: 'Tải hóa đơn PDF',
+    downloadingReceipt: 'Đang tạo PDF…',
+    receiptPdfFilename: 'hoa-don-hoan-tien.pdf',
+    receiptPdfReady: 'Đã tạo tệp hóa đơn PDF.',
+    receiptPdfError: 'Không thể tải hóa đơn PDF. Vui lòng thử lại.',
     receiptCopied: 'Đã sao chép hóa đơn.',
     receiptCopyError: 'Không thể sao chép tự động. Bạn có thể chọn nội dung hóa đơn để sao chép.',
     total: 'Tổng tiền hoàn dự kiến',
@@ -52,6 +57,11 @@ const copy = {
     receipt: 'Estimated refund receipt',
     copyReceipt: 'Copy receipt',
     printReceipt: 'Print receipt',
+    downloadReceipt: 'Download receipt PDF',
+    downloadingReceipt: 'Preparing PDF…',
+    receiptPdfFilename: 'refund-receipt.pdf',
+    receiptPdfReady: 'Receipt PDF created.',
+    receiptPdfError: 'Could not download the receipt PDF. Please try again.',
     receiptCopied: 'Receipt copied.',
     receiptCopyError: 'Automatic copying failed. You can select the receipt text and copy it manually.',
     total: 'Estimated total refund',
@@ -67,7 +77,8 @@ const millisecondsPerDay = 86_400_000;
 const inclusiveDays = (start, end) => BigInt((end - start) / millisecondsPerDay + 1);
 
 function RefundReceipt({ result, language }) {
-  const [copyStatus, setCopyStatus] = useState(null);
+  const [receiptStatus, setReceiptStatus] = useState(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const t = copy[language];
   const locale = language === 'vi' ? 'vi-VN' : 'en';
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' });
@@ -106,9 +117,30 @@ function RefundReceipt({ result, language }) {
     ].join('\n');
     try {
       await navigator.clipboard.writeText(receiptText);
-      setCopyStatus('receiptCopied');
+      setReceiptStatus('receiptCopied');
     } catch {
-      setCopyStatus('receiptCopyError');
+      setReceiptStatus('receiptCopyError');
+    }
+  };
+
+  const downloadReceipt = async () => {
+    setReceiptStatus(null);
+    setDownloadingPdf(true);
+    try {
+      const { saveRefundReceiptPdf } = await import('./refund-receipt-pdf.js');
+      await saveRefundReceiptPdf({
+        brand,
+        title: t.receipt,
+        totalLabel: t.total,
+        refund,
+        details,
+        filename: t.receiptPdfFilename,
+      });
+      setReceiptStatus('receiptPdfReady');
+    } catch {
+      setReceiptStatus('receiptPdfError');
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -129,9 +161,14 @@ function RefundReceipt({ result, language }) {
       </article>
       <div className="refund-receipt-actions">
         <button className="button button-outline" type="button" onClick={copyReceipt}>{t.copyReceipt}</button>
-        <button className="button button-outline" type="button" onClick={() => window.print()}>{t.printReceipt}</button>
+        <div className="refund-receipt-file-actions">
+          <button className="button button-outline" type="button" onClick={() => window.print()}>{t.printReceipt}</button>
+          <button className="button button-outline" type="button" onClick={downloadReceipt} disabled={downloadingPdf}>
+            {downloadingPdf ? t.downloadingReceipt : t.downloadReceipt}
+          </button>
+        </div>
       </div>
-      <p className="refund-receipt-status" role="status">{copyStatus && t[copyStatus]}</p>
+      <p className="refund-receipt-status" role="status">{receiptStatus && t[receiptStatus]}</p>
     </>
   );
 }
