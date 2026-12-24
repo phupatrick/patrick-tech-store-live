@@ -23,7 +23,11 @@ const copy = {
     reversedRange: 'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
     receipt: 'Hóa đơn hoàn tiền dự kiến',
     copyReceipt: 'Sao chép ảnh hóa đơn',
-    copyingReceipt: 'Đang tạo ảnh…',
+    downloadReceiptImage: 'Tải ảnh hóa đơn PNG',
+    preparingReceiptImage: 'Đang tạo ảnh…',
+    receiptImageFilename: 'hoa-don-hoan-tien.png',
+    receiptImageReady: 'Đã tạo tệp ảnh hóa đơn PNG.',
+    receiptImageError: 'Không thể tải ảnh hóa đơn. Vui lòng thử lại.',
     printReceipt: 'In hóa đơn',
     downloadReceipt: 'Tải hóa đơn PDF',
     downloadingReceipt: 'Đang tạo PDF…',
@@ -31,7 +35,7 @@ const copy = {
     receiptPdfReady: 'Đã tạo tệp hóa đơn PDF.',
     receiptPdfError: 'Không thể tải hóa đơn PDF. Vui lòng thử lại.',
     receiptCopied: 'Đã sao chép ảnh hóa đơn. Bạn có thể dán ảnh vào khung chat.',
-    receiptCopyError: 'Không thể sao chép ảnh. Hãy thử lại hoặc tải hóa đơn PDF.',
+    receiptCopyError: 'Không thể sao chép ảnh. Hãy thử lại hoặc tải ảnh PNG.',
     total: 'Tổng tiền hoàn dự kiến',
     addedDays: 'Số ngày bảo hành được cộng',
     totalWarranty: 'Tổng thời gian bảo hành',
@@ -57,7 +61,11 @@ const copy = {
     reversedRange: 'The end date must be on or after the start date.',
     receipt: 'Estimated refund receipt',
     copyReceipt: 'Copy receipt image',
-    copyingReceipt: 'Preparing image…',
+    downloadReceiptImage: 'Download receipt PNG',
+    preparingReceiptImage: 'Preparing image…',
+    receiptImageFilename: 'refund-receipt.png',
+    receiptImageReady: 'Receipt PNG created.',
+    receiptImageError: 'Could not download the receipt image. Please try again.',
     printReceipt: 'Print receipt',
     downloadReceipt: 'Download receipt PDF',
     downloadingReceipt: 'Preparing PDF…',
@@ -65,7 +73,7 @@ const copy = {
     receiptPdfReady: 'Receipt PDF created.',
     receiptPdfError: 'Could not download the receipt PDF. Please try again.',
     receiptCopied: 'Receipt image copied. You can paste it into a chat.',
-    receiptCopyError: 'Could not copy the image. Try again or download the receipt PDF.',
+    receiptCopyError: 'Could not copy the image. Try again or download the PNG.',
     total: 'Estimated total refund',
     addedDays: 'Warranty days added',
     totalWarranty: 'Total warranty period',
@@ -92,7 +100,7 @@ async function renderReceiptImage(receipt) {
 function RefundReceipt({ result, language }) {
   const receiptRef = useRef(null);
   const [receiptStatus, setReceiptStatus] = useState(null);
-  const [copyingImage, setCopyingImage] = useState(false);
+  const [imageAction, setImageAction] = useState(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const t = copy[language];
   const locale = language === 'vi' ? 'vi-VN' : 'en';
@@ -130,7 +138,7 @@ function RefundReceipt({ result, language }) {
     }
 
     setReceiptStatus(null);
-    setCopyingImage(true);
+    setImageAction('copy');
     try {
       // Call write during the click so browsers retain the user's activation.
       const image = renderReceiptImage(receiptRef.current);
@@ -142,7 +150,32 @@ function RefundReceipt({ result, language }) {
     } catch {
       setReceiptStatus('receiptCopyError');
     } finally {
-      setCopyingImage(false);
+      setImageAction(null);
+    }
+  };
+
+  const downloadReceiptImage = async () => {
+    setReceiptStatus(null);
+    setImageAction('download');
+    try {
+      const image = await renderReceiptImage(receiptRef.current);
+      const url = URL.createObjectURL(image);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = t.receiptImageFilename;
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        // Allow the browser to start consuming the URL before releasing it.
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
+      setReceiptStatus('receiptImageReady');
+    } catch {
+      setReceiptStatus('receiptImageError');
+    } finally {
+      setImageAction(null);
     }
   };
 
@@ -183,10 +216,15 @@ function RefundReceipt({ result, language }) {
         </dl>
       </article>
       <div className="refund-receipt-actions">
-        <button className="button button-outline" type="button" onClick={copyReceipt} disabled={copyingImage}>
-          {copyingImage ? t.copyingReceipt : t.copyReceipt}
-        </button>
-        <div className="refund-receipt-file-actions">
+        <div className="refund-receipt-action-pair">
+          <button className="button button-outline" type="button" onClick={copyReceipt} disabled={imageAction !== null}>
+            {imageAction === 'copy' ? t.preparingReceiptImage : t.copyReceipt}
+          </button>
+          <button className="button button-outline" type="button" onClick={downloadReceiptImage} disabled={imageAction !== null}>
+            {imageAction === 'download' ? t.preparingReceiptImage : t.downloadReceiptImage}
+          </button>
+        </div>
+        <div className="refund-receipt-action-pair">
           <button className="button button-outline" type="button" onClick={() => window.print()}>{t.printReceipt}</button>
           <button className="button button-outline" type="button" onClick={downloadReceipt} disabled={downloadingPdf}>
             {downloadingPdf ? t.downloadingReceipt : t.downloadReceipt}
