@@ -3,11 +3,12 @@ const apikey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const api = 'https://telegram-ticket-system.vercel.app/api/store-admin';
 
 const el = (id) => document.getElementById(id);
-const labels = { products: 'Sản phẩm', documents: 'Tài liệu', tickets: 'Ticket hỗ trợ', wheel: 'Vòng quay trúng thưởng' };
+const labels = { products: 'Sản phẩm', documents: 'Tài liệu', tickets: 'Ticket hỗ trợ', refund: 'Tính tiền hoàn và xuất hóa đơn', wheel: 'Vòng quay trúng thưởng' };
 const sectionHelp = {
   products: 'Thay đổi giá và mô tả sẽ hiển thị trên cửa hàng.',
   documents: 'Tìm theo tên hoặc thư viện để sửa tên hiển thị và ghi chú.',
   tickets: 'Tìm theo mã hoặc tên khách hàng, rồi lọc theo trạng thái xử lý.',
+  refund: 'Nhập thông tin tài khoản và mô tả cần ghi trên hóa đơn.',
   wheel: 'Bật vòng quay trên trang chủ, quản lý phần quà và đối chiếu mã khách gửi.',
 };
 const searchHints = { products: 'Tên sản phẩm…', documents: 'Tên hoặc chủ đề…', tickets: 'Mã hoặc tên khách…' };
@@ -22,6 +23,7 @@ let section = 'products';
 let rows = [];
 let page = 1;
 let activeLoad;
+let unmountRefund;
 let editable = false;
 let saving = false;
 let current;
@@ -47,6 +49,12 @@ async function request(url, options = {}) {
   return response.json();
 }
 
+function clearRefundPanel() {
+  unmountRefund?.();
+  unmountRefund = undefined;
+  el('refund-admin').hidden = true;
+}
+
 function endSession(message = '') {
   token = undefined;
   activeLoad?.abort();
@@ -56,6 +64,7 @@ function endSession(message = '') {
   editable = false;
   el('rows').replaceChildren();
   clearWheelPanel();
+  clearRefundPanel();
   el('fields').replaceChildren();
   resetFilters();
   el('panel').hidden = true;
@@ -389,11 +398,13 @@ async function load(successMessage = '', messageTone = 'success') {
   for (const tab of document.querySelectorAll('[data-section]')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.section === selected));
   }
-  el('add').hidden = selected === 'documents' || selected === 'wheel';
+  el('add').hidden = selected === 'documents' || selected === 'wheel' || selected === 'refund';
   el('add').textContent = selected === 'tickets' ? 'Tạo ticket' : 'Thêm sản phẩm';
   el('add').disabled = true;
   el('reload').disabled = true;
+  el('reload').hidden = selected === 'refund';
   if (selected !== 'wheel') clearWheelPanel();
+  clearRefundPanel();
   el('wheel-controls').disabled = true;
   el('filters').hidden = true;
   el('document-filter').hidden = selected !== 'documents';
@@ -407,6 +418,16 @@ async function load(successMessage = '', messageTone = 'success') {
   setStatus('Đang tải ' + labels[selected].toLowerCase() + '…');
 
   try {
+    if (selected === 'refund') {
+      const { mountRefundAdmin } = await import('./refund-admin.jsx');
+      if (signal.aborted) return;
+      const container = el('refund-admin');
+      container.hidden = false;
+      unmountRefund = mountRefundAdmin(container);
+      setStatus('');
+      return;
+    }
+
     if (selected === 'wheel') {
       const code = el('wheel-search').elements.namedItem('code').value.trim();
       const data = await requestWheelAdmin({ p_code: code }, signal);
@@ -445,7 +466,10 @@ async function load(successMessage = '', messageTone = 'success') {
     }
   } catch (error) {
     if (signal.aborted || sessionError(error)) return;
-    const errorMessage = selected === 'tickets'
+    if (selected === 'refund') el('reload').hidden = false;
+    const errorMessage = selected === 'refund'
+      ? 'Chưa mở được bộ tính tiền hoàn. Bấm Tải lại để thử lại.'
+      : selected === 'tickets'
       ? 'Chưa tải được ticket từ máy chủ. Bấm Tải lại để thử lại.'
       : selected === 'wheel' ? 'Chưa tải được vòng quay. Bấm Tải lại để thử lại.'
       : 'Chưa tải được danh mục đã phát hành. Bấm Tải lại để thử lại.';

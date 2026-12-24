@@ -82,15 +82,53 @@
   background: var(--panel);
 }
 
-.refund-result h2 {
+.refund-result h2,
+.refund-result h3 {
   margin: 0;
   font-size: 18px;
+}
+
+.refund-receipt-header,
+.refund-receipt-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.refund-receipt-header {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.refund-receipt-identity {
+  min-width: 0;
 }
 
 .refund-receipt-brand {
   margin: 0 0 4px;
   font-size: 13px;
   font-weight: 800;
+}
+
+.refund-receipt-brand img {
+  flex: none;
+}
+
+.refund-receipt-stamp {
+  display: grid;
+  flex: 0 0 80px;
+  width: 80px;
+  height: 80px;
+  place-content: center;
+  border: 4px double #a4262c;
+  border-radius: 50%;
+  color: #a4262c;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  print-color-adjust: exact;
 }
 
 .refund-result-total {
@@ -125,6 +163,21 @@
   font-weight: 800;
   text-align: right;
   overflow-wrap: anywhere;
+}
+
+.refund-result .refund-receipt-notes div {
+  display: block;
+  break-inside: avoid;
+}
+
+.refund-receipt-notes dt {
+  font-weight: 800;
+}
+
+.refund-receipt-notes dd {
+  text-align: left;
+  font-weight: 500;
+  white-space: pre-wrap;
 }
 
 .refund-receipt-actions {
@@ -189,22 +242,24 @@
 }
 
 @media print {
-  body:has(.refund-result) {
+  body:has(#refund-admin .refund-result) {
     background: #fff;
     color: #000;
   }
 
-  #top:has(.refund-result) > :not(main),
-  .refund-page:has(.refund-result) .ticket-page-intro,
-  .refund-card:has(.refund-result) form,
-  .refund-receipt-actions,
-  .refund-receipt-status {
+  body:has(#refund-admin .refund-result) > :not(main),
+  main:has(#refund-admin .refund-result) > :not(#panel),
+  #panel:has(#refund-admin .refund-result) > :not(#workspace),
+  #workspace:has(#refund-admin .refund-result) > :not(#refund-admin),
+  #refund-admin .refund-card:has(.refund-result) > :not(.refund-result) {
     display: none;
   }
 
-  .ticket-page.refund-page:has(.refund-result),
-  .refund-card:has(.refund-result) {
+  main:has(#refund-admin .refund-result),
+  #panel:has(#refund-admin .refund-result),
+  #workspace:has(#refund-admin .refund-result) {
     display: block;
+    width: auto;
     max-width: none;
     margin: 0;
     padding: 0;
@@ -213,11 +268,10 @@
     box-shadow: none;
   }
 
-  .refund-result {
+  #refund-admin .refund-result {
     max-width: 165mm;
     margin: 0 auto;
     border-color: #888;
     background: #fff;
-    break-inside: avoid;
   }
 }

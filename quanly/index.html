@@ -30,6 +30,7 @@
         <button type="button" data-section="products" aria-pressed="true" aria-controls="workspace">Sản phẩm</button>
         <button type="button" data-section="documents" aria-pressed="false" aria-controls="workspace">Tài liệu</button>
         <button type="button" data-section="tickets" aria-pressed="false" aria-controls="workspace">Ticket hỗ trợ</button>
+        <button type="button" data-section="refund" aria-pressed="false" aria-controls="workspace">Hoàn tiền</button>
         <button type="button" data-section="wheel" aria-pressed="false" aria-controls="workspace">Vòng quay</button>
       </nav>
       <div id="workspace" class="surface" aria-labelledby="heading">
@@ -44,6 +45,7 @@
           </div>
         </div>
         <p class="notice" id="status" role="status" aria-atomic="true"></p>
+        <div id="refund-admin" hidden></div>
         <div id="wheel-admin" class="wheel-admin" hidden>
           <fieldset id="wheel-controls" disabled>
             <div class="record wheel-switch">
