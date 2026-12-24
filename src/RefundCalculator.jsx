@@ -21,6 +21,11 @@ const copy = {
     invalidDate: 'Ngày phát sinh vấn đề phải từ ngày mua trở đi.',
     incompleteRange: 'Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.',
     reversedRange: 'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
+    receipt: 'Hóa đơn hoàn tiền dự kiến',
+    copyReceipt: 'Sao chép hóa đơn',
+    printReceipt: 'In hóa đơn',
+    receiptCopied: 'Đã sao chép hóa đơn.',
+    receiptCopyError: 'Không thể sao chép tự động. Bạn có thể chọn nội dung hóa đơn để sao chép.',
     total: 'Tổng tiền hoàn dự kiến',
     addedDays: 'Số ngày bảo hành được cộng',
     totalWarranty: 'Tổng thời gian bảo hành',
@@ -44,6 +49,11 @@ const copy = {
     invalidDate: 'The issue date must be on or after the purchase date.',
     incompleteRange: 'Select both the start and end dates.',
     reversedRange: 'The end date must be on or after the start date.',
+    receipt: 'Estimated refund receipt',
+    copyReceipt: 'Copy receipt',
+    printReceipt: 'Print receipt',
+    receiptCopied: 'Receipt copied.',
+    receiptCopyError: 'Automatic copying failed. You can select the receipt text and copy it manually.',
     total: 'Estimated total refund',
     addedDays: 'Warranty days added',
     totalWarranty: 'Total warranty period',
@@ -56,13 +66,82 @@ const copy = {
 const millisecondsPerDay = 86_400_000;
 const inclusiveDays = (start, end) => BigInt((end - start) / millisecondsPerDay + 1);
 
+function RefundReceipt({ result, language }) {
+  const [copyStatus, setCopyStatus] = useState(null);
+  const t = copy[language];
+  const locale = language === 'vi' ? 'vi-VN' : 'en';
+  const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' });
+  const date = new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const days = (value) => `${value.toLocaleString(locale)} ${t.days}`;
+  const brand = 'Patrick Tech Store';
+  const refund = money.format(result.refund);
+  const details = [
+    [t.purchaseDate, date.format(result.purchaseDate)],
+    [t.issueDate, date.format(result.issueDate)],
+    [t.price, money.format(result.price)],
+    [t.warranty, days(result.warrantyDays - result.extensionDays)],
+  ];
+  if (result.extensionDays > 0n) {
+    details.push(
+      [t.addedDays, days(result.extensionDays)],
+      [t.totalWarranty, days(result.warrantyDays)],
+    );
+  }
+  details.push(
+    [t.elapsed, days(result.elapsedDays)],
+    [t.remaining, days(result.remainingDays)],
+  );
+
+  const copyReceipt = async () => {
+    const receiptText = [
+      brand,
+      t.receipt,
+      `${t.total}: ${refund}`,
+      ...details.map(([label, value]) => `${label}: ${value}`),
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(receiptText);
+      setCopyStatus('receiptCopied');
+    } catch {
+      setCopyStatus('receiptCopyError');
+    }
+  };
+
+  return (
+    <>
+      <article className="refund-result" aria-labelledby="refund-receipt-title">
+        <p className="refund-receipt-brand">{brand}</p>
+        <h2 id="refund-receipt-title">{t.receipt}</h2>
+        <p className="refund-result-total" role="status">
+          {t.total}
+          <strong>{refund}</strong>
+        </p>
+        <dl>
+          {details.map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      </article>
+      <div className="refund-receipt-actions">
+        <button className="button button-outline" type="button" onClick={copyReceipt}>{t.copyReceipt}</button>
+        <button className="button button-outline" type="button" onClick={() => window.print()}>{t.printReceipt}</button>
+      </div>
+      <p className="refund-receipt-status" role="status">{copyStatus && t[copyStatus]}</p>
+    </>
+  );
+}
+
 export function RefundCalculator({ language, supportLabel, onBack }) {
   const [result, setResult] = useState(null);
   const [dateError, setDateError] = useState(null);
   const [extensionCount, setExtensionCount] = useState(1);
   const warrantyExtensions = Array.from({ length: extensionCount }, (_, index) => index + 1);
   const t = copy[language];
-  const locale = language === 'vi' ? 'vi-VN' : 'en';
 
   const reportDateError = (input, message) => {
     setResult(null);
@@ -112,7 +191,7 @@ export function RefundCalculator({ language, supportLabel, onBack }) {
     // Round the proportional refund to the nearest whole đồng.
     const refund = (price * remainingDays + warrantyDays / 2n) / warrantyDays;
     setDateError(null);
-    setResult({ warrantyDays, extensionDays, elapsedDays, remainingDays, refund });
+    setResult({ purchaseDate, issueDate, price, warrantyDays, extensionDays, elapsedDays, remainingDays, refund });
   };
 
   return (
@@ -169,24 +248,7 @@ export function RefundCalculator({ language, supportLabel, onBack }) {
           {dateError && <p id="refund-date-error" className="refund-error" role="alert">{t[dateError.message]}</p>}
           <button className="button button-primary button-full" type="submit">{t.calculate}</button>
         </form>
-        <div role="status">
-          {result && (
-            <div className="refund-result">
-              <h2>{t.total}</h2>
-              <strong>{new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(result.refund)}</strong>
-              <dl>
-                {result.extensionDays > 0n && (
-                  <>
-                    <div><dt>{t.addedDays}</dt><dd>{result.extensionDays.toLocaleString(locale)} {t.days}</dd></div>
-                    <div><dt>{t.totalWarranty}</dt><dd>{result.warrantyDays.toLocaleString(locale)} {t.days}</dd></div>
-                  </>
-                )}
-                <div><dt>{t.elapsed}</dt><dd>{result.elapsedDays.toLocaleString(locale)} {t.days}</dd></div>
-                <div><dt>{t.remaining}</dt><dd>{result.remainingDays.toLocaleString(locale)} {t.days}</dd></div>
-              </dl>
-            </div>
-          )}
-        </div>
+        {result && <RefundReceipt result={result} language={language} />}
       </div>
     </section>
   );

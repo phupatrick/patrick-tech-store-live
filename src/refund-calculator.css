@@ -83,8 +83,19 @@
 }
 
 .refund-result h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.refund-receipt-brand {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.refund-result-total {
+  margin: 12px 0 0;
+  font-size: 13px;
 }
 
 .refund-result strong {
@@ -103,8 +114,8 @@
 }
 
 .refund-result dl div {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   align-items: baseline;
   gap: 12px;
 }
@@ -113,6 +124,37 @@
   margin: 0;
   font-weight: 800;
   text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.refund-receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.refund-receipt-actions .button {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+.refund-receipt-actions .button:hover {
+  background: var(--panel);
+}
+
+.refund-receipt-actions .button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.refund-receipt-status {
+  margin: 0;
+  font-size: 13px;
+}
+
+.refund-receipt-status:not(:empty) {
+  margin-top: 8px;
 }
 
 @media (max-width: 780px) {
@@ -130,5 +172,39 @@
 @media (min-width: 390px) and (max-width: 560px) {
   .refund-card .ticket-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  body:has(.refund-result) {
+    background: #fff;
+    color: #000;
+  }
+
+  #top:has(.refund-result) > :not(main),
+  .refund-page:has(.refund-result) .ticket-page-intro,
+  .refund-card:has(.refund-result) form,
+  .refund-receipt-actions,
+  .refund-receipt-status {
+    display: none;
+  }
+
+  .ticket-page.refund-page:has(.refund-result),
+  .refund-card:has(.refund-result) {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .refund-result {
+    max-width: 165mm;
+    margin: 0 auto;
+    border-color: #888;
+    background: #fff;
+    break-inside: avoid;
   }
 }
