@@ -12,6 +12,7 @@
   "dependencies": {
     "@vitejs/plugin-react": "^6.0.4",
     "entities": "6.0.1",
+    "html2canvas": "1.4.1",
     "jspdf": "4.2.1",
     "lucide-react": "latest",
     "react": "^19.2.8",
