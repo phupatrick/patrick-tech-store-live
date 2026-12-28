@@ -35,12 +35,12 @@ function RefundReceipt({ result, labels }) {
     [labels.purchaseDate, dates.format(result.purchaseDate)],
     [labels.issueDate, dates.format(result.issueDate)],
     [labels.price, currency.format(result.price)],
-    [labels.warranty, days(result.warrantyDays - result.extensionDays)],
+    [labels.warranty, days(result.warrantyDays)],
   ];
-  if (result.extensionDays > 0n) {
+  if (result.additionalUsageDays > 0n) {
     details.push(
-      ['Số ngày bảo hành được cộng', days(result.extensionDays)],
-      ['Tổng thời gian bảo hành', days(result.warrantyDays)],
+      ['Số ngày từ ngày mua đến ngày phát sinh', days(result.elapsedDays - result.additionalUsageDays)],
+      ['Số ngày sử dụng bổ sung', days(result.additionalUsageDays)],
     );
   }
   details.push([labels.elapsed, days(result.elapsedDays)], [labels.remaining, days(result.remainingDays)]);
@@ -157,30 +157,30 @@ function RefundReceipt({ result, labels }) {
 }
 
 function RefundAdminFields({ dateErrorAttributes }) {
-  const [extensionCount, setExtensionCount] = useState(1);
+  const [usagePeriodCount, setUsagePeriodCount] = useState(1);
   return (
     <>
       <details className="refund-extensions" onInvalid={(event) => { event.currentTarget.open = true; }}>
-        <summary>Bảo hành bổ sung</summary>
-        <p>Chọn khoảng ngày cho từng lần bảo hành. Số ngày cộng thêm tính cả ngày bắt đầu và ngày kết thúc.</p>
-        {Array.from({ length: extensionCount }, (_, index) => {
+        <summary>Thời gian sử dụng bổ sung</summary>
+        <p>Mỗi khoảng được cộng vào số ngày khách đã sử dụng. Tính cả ngày bắt đầu và ngày kết thúc.</p>
+        {Array.from({ length: usagePeriodCount }, (_, index) => {
           const number = index + 1;
           return (
             <fieldset className="refund-extension" key={number}>
-              <legend>Lần {number}</legend>
+              <legend>Khoảng {number}</legend>
               <div className="ticket-form-grid">
                 <label>Từ ngày
-                  <input type="date" name={`extensionStart${number}`} autoFocus={number > 1 && number === extensionCount} {...dateErrorAttributes(`extensionStart${number}`)} />
+                  <input type="date" name={`usageStart${number}`} autoFocus={number > 1 && number === usagePeriodCount} {...dateErrorAttributes(`usageStart${number}`)} />
                 </label>
                 <label>Đến ngày
-                  <input type="date" name={`extensionEnd${number}`} {...dateErrorAttributes(`extensionEnd${number}`)} />
+                  <input type="date" name={`usageEnd${number}`} {...dateErrorAttributes(`usageEnd${number}`)} />
                 </label>
               </div>
             </fieldset>
           );
         })}
-        <button className="button secondary refund-add-extension" type="button" onClick={() => setExtensionCount((count) => count + 1)}>
-          Thêm lần bảo hành
+        <button className="button secondary refund-add-extension" type="button" onClick={() => setUsagePeriodCount((count) => count + 1)}>
+          Thêm khoảng sử dụng
         </button>
       </details>
       <label>Thông tin tài khoản

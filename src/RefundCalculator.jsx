@@ -15,7 +15,7 @@ const copy = {
     invalidDate: 'Ngày phát sinh vấn đề phải từ ngày mua trở đi.',
     total: 'Tổng tiền hoàn dự kiến',
     remaining: 'Số ngày bảo hành còn lại',
-    elapsed: 'Số ngày đã qua',
+    elapsed: 'Tổng số ngày đã sử dụng',
     days: 'ngày',
   },
   en: {
@@ -28,7 +28,7 @@ const copy = {
     invalidDate: 'The issue date must be on or after the purchase date.',
     total: 'Estimated total refund',
     remaining: 'Remaining warranty days',
-    elapsed: 'Elapsed days',
+    elapsed: 'Total days used',
     days: 'days',
   },
 };
@@ -60,9 +60,9 @@ export function RefundForm({ language, adminFields, renderReceipt }) {
       return;
     }
 
-    let extensionDays = 0n;
-    for (const start of event.currentTarget.querySelectorAll('input[name^="extensionStart"]')) {
-      const end = fields.namedItem(start.name.replace('extensionStart', 'extensionEnd'));
+    let additionalUsageDays = 0n;
+    for (const start of event.currentTarget.querySelectorAll('input[name^="usageStart"]')) {
+      const end = fields.namedItem(start.name.replace('usageStart', 'usageEnd'));
       if (!start.value && !end.value) continue;
       if (!start.value || !end.value) {
         reportDateError(start.value ? end : start, 'Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.');
@@ -72,18 +72,18 @@ export function RefundForm({ language, adminFields, renderReceipt }) {
         reportDateError(end, 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
         return;
       }
-      extensionDays += inclusiveDays(start.valueAsNumber, end.valueAsNumber);
+      additionalUsageDays += inclusiveDays(start.valueAsNumber, end.valueAsNumber);
     }
 
-    const warrantyDays = BigInt(fields.warranty.valueAsNumber) + extensionDays;
-    const elapsedDays = inclusiveDays(purchaseDate, issueDate);
+    const warrantyDays = BigInt(fields.warranty.valueAsNumber);
+    const elapsedDays = inclusiveDays(purchaseDate, issueDate) + additionalUsageDays;
     const remainingDays = warrantyDays > elapsedDays ? warrantyDays - elapsedDays : 0n;
     const price = BigInt(fields.price.valueAsNumber);
     // Round the proportional refund to the nearest whole đồng.
     const refund = (price * remainingDays + warrantyDays / 2n) / warrantyDays;
     setDateError(null);
     setResult({
-      purchaseDate, issueDate, price, warrantyDays, extensionDays, elapsedDays, remainingDays, refund,
+      purchaseDate, issueDate, price, warrantyDays, additionalUsageDays, elapsedDays, remainingDays, refund,
       account: fields.account?.value.trim(),
       description: fields.description?.value.trim(),
     });
