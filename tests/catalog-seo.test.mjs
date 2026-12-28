@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCatalogText, isOutOfStock } from '../src/catalog-text.js';
+import { cleanCatalogText, isOutOfStock, preorderLabel } from '../src/catalog-text.js';
 import { productSlug, selectSeoProducts, stripThirdPartyLinks } from '../scripts/build-seo.mjs';
 
 test('cleanCatalogText decodes entities, preserves paragraphs and fixes catalog typos', () => {
@@ -10,6 +10,14 @@ test('cleanCatalogText decodes entities, preserves paragraphs and fixes catalog 
 test('isOutOfStock only matches unavailable price labels', () => {
   for (const label of [' Hết hàng ', 'TẠM HẾT.', 'Tạm ngưng']) assert.equal(isOutOfStock(label), true);
   for (const label of ['', 'Liên hệ', '19.000 ₫', 'Sắp hết']) assert.equal(isOutOfStock(label), false);
+});
+
+test('pre-order status uses the confirmed lead time without changing the price', () => {
+  const product = { availability: 'preorder', leadTimeHours: 24, priceText: '595.000 đ' };
+  assert.equal(preorderLabel(product), 'Đặt trước · Giao trong vòng 24 giờ');
+  assert.equal(preorderLabel(product, 'en'), 'Pre-order · Delivery within 24 hours');
+  assert.equal(preorderLabel({ ...product, priceText: 'Tạm hết' }), '');
+  assert.equal(preorderLabel({ ...product, availability: undefined }), '');
 });
 
 test('productSlug is accent-free, disambiguates identical titles and preserves published slugs', () => {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Menu } from 'lucide-react';
-import { cleanCatalogProduct, isOutOfStock } from './catalog-text.js';
+import { cleanCatalogProduct, isOutOfStock, preorderLabel } from './catalog-text.js';
 import { BRAND_NOTE, categories as catalogCategoryLabels, googleFormUrl, MEDIA_URL, pages, STORE_LOGO, TELEGRAM_LINK, ZALO_LINK } from './store-metadata.js';
 import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
 import { RefundCalculator, refundPath, refundTitle } from './RefundCalculator.jsx';
@@ -259,8 +259,10 @@ const formatPrice = (value, fallbackText, language) => {
 
 function ProductPrice({ product, language }) {
   const approximate = language === 'en' && product?.price > 0 && !isOutOfStock(product.priceText);
+  const preorder = preorderLabel(product, language);
   return <>
     <strong>{formatPrice(product?.price, product?.priceText, language)}</strong>
+    {preorder && <small className="product-availability">{preorder}</small>}
     {approximate && <small className="vnd-payment-note">Thanh toán bằng VNĐ</small>}
   </>;
 }

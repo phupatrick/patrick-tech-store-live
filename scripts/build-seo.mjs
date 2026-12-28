@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { cleanCatalogProduct, cleanCatalogText, isOutOfStock } from '../src/catalog-text.js';
+import { cleanCatalogProduct, cleanCatalogText, isOutOfStock, preorderLabel } from '../src/catalog-text.js';
 import {
   BRAND_NOTE, categories, googleFormUrl, MEDIA_URL, pages, SOCIAL_PROFILES,
   STORE_LOGO, STORE_URL, TELEGRAM_LINK, ZALO_LINK,
@@ -146,6 +146,7 @@ function formatProduct(source, slugs) {
   const category = categories[product.catalogCategory] ?? categories.software;
   const price = Number(product.price) > 0 ? Number(product.price) : null;
   const out = isOutOfStock(product.priceText);
+  const preorder = preorderLabel(product);
   const title = stripThirdPartyLinks(product.title) || 'Sản phẩm Patrick Tech';
   const clean = stripThirdPartyLinks(product.description);
   const description = clean === stripThirdPartyLinks(product.priceText) ? '' : clean;
@@ -153,8 +154,8 @@ function formatProduct(source, slugs) {
     id: String(product.id), route: productPath(slug), category, title, description, price,
     image: safeImage(product.image || product.images?.[0]),
     priceLabel: price ? new Intl.NumberFormat('vi-VN').format(price) + ' ₫' : 'Liên hệ báo giá',
-    status: out ? 'Tạm hết' : price ? 'Còn hàng' : 'Liên hệ xác nhận tình trạng',
-    availability: out ? 'OutOfStock' : price ? 'InStock' : undefined,
+    status: preorder || (out ? 'Tạm hết' : price ? 'Còn hàng' : 'Liên hệ xác nhận tình trạng'),
+    availability: out ? 'OutOfStock' : preorder ? 'PreOrder' : price ? 'InStock' : undefined,
   };
 }
 
@@ -173,7 +174,7 @@ function productPage(product, env) {
         <h1>${escapeHtml(title)}</h1>
         <dl class="seo-product-facts">
           <div><dt>Giá VNĐ</dt><dd>${escapeHtml(priceLabel)}</dd></div>
-          <div><dt>Tình trạng</dt><dd>${status}</dd></div>
+          <div><dt>Tình trạng</dt><dd>${escapeHtml(status)}</dd></div>
         </dl>
         <div class="seo-contact">
           <a class="button button-primary" href="${escapeHtml(ZALO_LINK)}">${status === 'Tạm hết' ? 'Báo tôi khi có hàng qua Zalo' : 'Liên hệ Zalo'}</a>

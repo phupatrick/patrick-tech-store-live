@@ -63,6 +63,8 @@ try {
       ...product,
       title: override?.title ?? product.title,
       description: override?.description ?? product.description,
+      availability: override?.availability ?? product.availability,
+      leadTimeHours: override?.leadTimeHours ?? product.leadTimeHours,
     });
   });
   const payload = {

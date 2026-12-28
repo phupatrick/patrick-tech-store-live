@@ -16,6 +16,14 @@ export function isOutOfStock(priceText) {
   return /^(?:hết(?: hàng)?|tạm hết(?: hàng)?|tạm ngưng)[.!]?$/iu.test(cleanCatalogText(priceText));
 }
 
+export function preorderLabel(product, language = 'vi') {
+  if (product?.availability !== 'preorder' || isOutOfStock(product.priceText)) return '';
+  const hours = product.leadTimeHours;
+  const hasLeadTime = Number.isSafeInteger(hours) && hours > 0;
+  if (language === 'en') return hasLeadTime ? `Pre-order · Delivery within ${hours} hours` : 'Pre-order';
+  return hasLeadTime ? `Đặt trước · Giao trong vòng ${hours} giờ` : 'Đặt trước';
+}
+
 export function cleanCatalogProduct(product) {
   const priceText = cleanCatalogText(product.priceText);
   const description = cleanCatalogText(product.description)

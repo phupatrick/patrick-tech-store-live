@@ -765,7 +765,7 @@ html:has(.product-dialog[open]) { overflow: hidden; }
 .product-grid[aria-busy="true"] { min-height: 440px; }
 .product-info h3 a { text-decoration: none; }
 .product-info h3 a:hover { text-decoration: underline; }
-.vnd-payment-note { display: block; color: #52635c; font-size: .75rem; }
+.vnd-payment-note, .product-availability { display: block; color: #52635c; font-size: .75rem; }
 
 @media (max-width: 900px) {
   .store-footer a:not(.logo) { display: inline-flex; align-items: center; min-height: 44px; }
