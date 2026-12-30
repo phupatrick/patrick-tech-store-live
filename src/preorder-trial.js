@@ -130,10 +130,28 @@ export function mountTrial() {
       <button class="primary" type="submit">Thanh toán thử</button>
     </form>
     <p id="trial-status" aria-live="polite"></p>
+    <section id="trial-receipt" class="access-panel trial-panel" aria-labelledby="trial-receipt-title" hidden>
+      <h2 id="trial-receipt-title">Thanh toán thử thành công</h2>
+      <dl class="trial-receipt-details">
+        <dt>Mã đơn</dt><dd id="trial-order-code"></dd>
+        <dt>Sản phẩm</dt><dd id="trial-order-product"></dd>
+        <dt>Phương thức</dt><dd id="trial-order-method"></dd>
+        <dt>Đã thanh toán</dt><dd id="trial-order-total"></dd>
+        <dt>Số dư thử còn lại</dt><dd id="trial-order-balance"></dd>
+      </dl>
+    </section>
     <button id="trial-reset" type="button" class="quiet">Làm lại</button>
-    <section><h2>Sheet Đặt hàng mô phỏng</h2><p id="trial-sheet"></p><ul id="trial-rows"></ul></section>
+    <section id="trial-sheet-panel" class="trial-panel" aria-labelledby="trial-sheet-title">
+      <h2 id="trial-sheet-title">Sheet Đặt hàng mô phỏng</h2>
+      <p id="trial-sheet"></p>
+      <div class="trial-table-scroll"><table>
+        <thead><tr><th scope="col">Mã đơn</th><th scope="col">Sản phẩm cần mua</th>
+          <th scope="col">Trạng thái thanh toán</th><th scope="col">Trạng thái</th></tr></thead>
+        <tbody id="trial-rows"></tbody>
+      </table></div>
+    </section>
     <dialog id="trial-payos">
-      <h2>PayOS mô phỏng</h2>
+      <h2 id="trial-pay-title">PayOS mô phỏng</h2>
       <p>Số tiền <strong id="trial-pay-amount"></strong></p>
       <button id="trial-confirm" class="primary" type="button">Giả lập đã chuyển khoản</button>
       <button id="trial-close" class="quiet" type="button">Đóng</button>
@@ -145,19 +163,31 @@ export function mountTrial() {
   function render() {
     get('trial-sheet').textContent = sheet.rows.length + ' dòng đơn đã thanh toán.';
     get('trial-rows').replaceChildren(...sheet.rows.map(row => {
-      const li = document.createElement('li');
-      li.textContent = [row[7], row[3], row[6], row[5]].join(' · ');
-      return li;
+      const tr = document.createElement('tr');
+      for (const value of [row[7], row[3], row[6], row[5]]) tr.insertCell().textContent = value;
+      return tr;
     }));
   }
   async function writeOrder(row) {
     if (row.kind !== 'purchase' || !row.paid_at) return;
+    const code = 'DH' + row.request_id.replaceAll('-', '').slice(0, 16).toUpperCase();
     await sheet.transport.write({
-      code: 'DH' + row.request_id.replaceAll('-', '').slice(0, 16).toUpperCase(),
+      code,
       amount: row.amount, paid_at: row.paid_at, provider_reference: row.provider_reference || 'SỐ DƯ MÔ PHỎNG',
       quantity: row.quantity, product_name: row.product_name, customer: 'Khách thử', channel: 'Zalo',
       zalo_phone: '+12025550138', source: 'website', source_id: item.id,
     });
+    return code;
+  }
+  async function showReceipt(row, code) {
+    get('trial-order-code').textContent = code;
+    get('trial-order-product').textContent = row.quantity + ' × ' + row.product_name;
+    get('trial-order-method').textContent = row.method === 'balance' ? 'Số dư Patrick Tech' : 'PayOS mô phỏng';
+    get('trial-order-total').textContent = money(row.amount);
+    get('trial-order-balance').textContent = money(await shop.balance(user));
+    const receipt = get('trial-receipt');
+    receipt.hidden = false;
+    receipt.scrollIntoView({ block: 'nearest' });
   }
   async function sync() {
     get('trial-balance').textContent = money(await shop.balance(user));
@@ -176,11 +206,12 @@ export function mountTrial() {
       if (!row) throw new Error('Invalid request');
       if (row.insufficientBalance) { status.textContent = 'Số dư chưa đủ. Hãy nạp thử hoặc chọn PayOS mô phỏng.'; return; }
       if (row.paid_at) {
-        await writeOrder(row);
+        await showReceipt(row, await writeOrder(row));
         status.textContent = 'Đã thanh toán thử bằng số dư.';
         return;
       }
       pending = row;
+      get('trial-pay-title').textContent = row.kind === 'topup' ? 'Nạp số dư · PayOS mô phỏng' : 'Thanh toán · PayOS mô phỏng';
       get('trial-pay-amount').textContent = money(row.amount);
       modal.showModal();
     });
@@ -197,12 +228,16 @@ export function mountTrial() {
   get('trial-qty').oninput = () => { get('trial-total').textContent = money(Number(get('trial-qty').value) * item.price); };
   get('trial-confirm').onclick = () => void run(async () => {
     const event = adapters.confirm(pending);
+    let code;
+    let paid;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (!(await shop.receive(event))) throw new Error('Payment not confirmed');
-      await writeOrder(await shop.read(pending.request_id, user));
+      paid = await shop.read(pending.request_id, user);
+      code = await writeOrder(paid);
     }
     status.textContent = pending.kind === 'topup' ? 'Nạp thử thành công.' : 'Đã xác nhận thanh toán thử qua PayOS.';
     modal.close();
+    if (code) await showReceipt(paid, code);
   });
   get('trial-close').onclick = () => modal.close();
   get('trial-reset').onclick = () => mountTrial();
