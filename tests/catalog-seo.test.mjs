@@ -42,3 +42,18 @@ test('selectSeoProducts excludes social from the SEO catalog only', () => {
   assert.deepEqual(selectSeoProducts(catalog).map(({ id }) => id), ['1', '3']);
   assert.equal(catalog.length, 3);
 });
+
+test('only fixed prices link to the checkout page, and shop changes win over the catalog', async () => {
+  const { applyStorefrontChanges, checkoutUrl, isPayable, splitTitle } = await import('../src/product-price.js');
+  const product = { id: 'cat:1', title: '[Cấp riêng] Gói thử', price: 15000, priceText: '15.000 đ' };
+  assert.equal(checkoutUrl(product), 'https://telegram-account-shop-reset.vercel.app/mua/?sp=cat%3A1');
+  for (const priceText of ['Từ 100.000', 'Liên hệ', 'Tạm hết']) assert.equal(isPayable({ ...product, priceText }), false, priceText);
+  assert.equal(isPayable({ ...product, price: null }), false);
+  assert.deepEqual(splitTitle(product.title), { tag: 'Cấp riêng', name: 'Gói thử' });
+  const changed = applyStorefrontChanges([product, { id: 'cat:2', title: 'Gói hai' }], [
+    { section: 'products', id: 'cat:1', content: { price: 9000, priceText: '9.000đ' } },
+    { section: 'products', id: 'cat:2', removed: true },
+    { section: 'documents', id: 'cat:1', removed: true },
+  ]);
+  assert.deepEqual(changed.map(({ id, title, price }) => [id, title, price]), [['cat:1', product.title, 9000]]);
+});

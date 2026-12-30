@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { cleanCatalogProduct, cleanCatalogText, isOutOfStock, preorderLabel } from '../src/catalog-text.js';
+import { checkoutUrl, isStartingPrice } from '../src/product-price.js';
 import {
   BRAND_NOTE, categories, googleFormUrl, MEDIA_URL, pages, SOCIAL_PROFILES,
   STORE_LOGO, STORE_URL, TELEGRAM_LINK, ZALO_LINK,
@@ -82,10 +83,10 @@ const website = {
 
 const brand = `<p>${escapeHtml(BRAND_NOTE)} · <a href="${MEDIA_URL}">patricktechmedia.com</a></p>`;
 const faq = [
-  ['Đặt hàng như thế nào?', 'Mở trang sản phẩm để xem gói, giá và tình trạng. Dùng biểu mẫu đặt hàng hoặc nhắn Zalo, Telegram để xác nhận sản phẩm trước khi thanh toán.'],
-  ['Cửa hàng nhận thanh toán bằng tiền gì?', 'Thanh toán bằng VNĐ. Giá USD ở giao diện tiếng Anh là quy đổi tham khảo. Xác nhận số tiền và thông tin thanh toán với cửa hàng khi đặt đơn.'],
+  ['Đặt hàng như thế nào?', 'Chọn gói rồi bấm Mua ngay, nhập số Zalo nhận hàng và thanh toán qua PayOS. Với gói cần báo giá hoặc bạn muốn hỏi tình trạng hàng trước, hãy nhắn Zalo hoặc Telegram.'],
+  ['Cửa hàng nhận thanh toán bằng tiền gì?', 'Thanh toán bằng VNĐ. Giá USD ở giao diện tiếng Anh là quy đổi tham khảo. Trang thanh toán hiện tổng tiền VNĐ trước khi bạn chuyển khoản.'],
   ['Tôi nhận sản phẩm sau bao lâu?', 'Thời gian bàn giao tùy sản phẩm, tình trạng hàng và bước kích hoạt cần thực hiện. Hỏi cửa hàng về thời gian dự kiến trước khi thanh toán nếu bạn cần dùng gấp.'],
-  ['Bảo hành là gì và gửi yêu cầu ở đâu?', 'Bảo hành là hỗ trợ theo điều kiện ghi cho gói đã mua. Mở trang Đặt hàng / Bảo hành để gửi biểu mẫu bảo hành. Biểu mẫu yêu cầu đăng nhập Google. Chuẩn bị thông tin đơn mua và mô tả sự cố.'],
+  ['Bảo hành là gì và gửi yêu cầu ở đâu?', 'Bảo hành là hỗ trợ theo điều kiện ghi cho gói đã mua. Mở trang Bảo hành để gửi biểu mẫu bảo hành. Biểu mẫu yêu cầu đăng nhập Google. Chuẩn bị thông tin đơn mua và mô tả sự cố.'],
   ['Gói Chính chủ là gì?', 'Thông thường gói này được kích hoạt trên tài khoản của bạn. Đọc mô tả để biết cửa hàng sẽ nâng cấp trực tiếp hay gửi hướng dẫn kích hoạt cho gói cụ thể.'],
   ['Cấp riêng và Dùng chung khác nhau thế nào?', 'Cấp riêng thường là tài khoản hoặc quyền truy cập được bàn giao riêng. Dùng chung có thể chia sẻ tài khoản, quyền truy cập hoặc hạn mức. Xem mô tả gói để biết các giới hạn.'],
   ['Nếu sản phẩm tạm hết thì sao?', 'Dùng nút Báo tôi khi có hàng hoặc nhắn Zalo với tên sản phẩm. Cửa hàng sẽ xác nhận tình trạng khi có thông tin cập nhật.'],
@@ -119,7 +120,7 @@ function staticShell(content, kind) {
   return `<div class="static-store-shell${kind === 'home' ? ' static-home' : ''}">
     <header class="site-header"><div class="nav-wrap">
       <a class="logo" href="/"><img src="${STORE_LOGO}" width="34" height="34" alt="" /><span>${name}</span></a>
-      <a class="ticket-header-button" href="/ticket/">Đặt hàng / Bảo hành</a>
+      <div class="header-controls"><a class="header-support" href="/ticket/">Bảo hành</a></div>
     </div></header>
     <main>${content}</main>
     <footer class="seo-static-footer">${brand}<a href="/gioi-thieu/">Giới thiệu</a> · <a href="/cau-hoi-thuong-gap/">Câu hỏi thường gặp</a></footer>
@@ -144,6 +145,7 @@ function formatProduct(source, slugs) {
   const slug = productSlug(product, slugs[product.id]);
   slugs[product.id] = slug;
   const category = categories[product.catalogCategory] ?? categories.software;
+  const starting = isStartingPrice(product);
   const price = Number(product.price) > 0 ? Number(product.price) : null;
   const out = isOutOfStock(product.priceText);
   const preorder = preorderLabel(product);
@@ -153,14 +155,15 @@ function formatProduct(source, slugs) {
   return {
     id: String(product.id), route: productPath(slug), category, title, description, price,
     image: safeImage(product.image || product.images?.[0]),
-    priceLabel: price ? new Intl.NumberFormat('vi-VN').format(price) + ' ₫' : 'Liên hệ báo giá',
-    status: preorder || (out ? 'Tạm hết' : price ? 'Còn hàng' : 'Liên hệ xác nhận tình trạng'),
+    priceLabel: price ? (starting ? 'Từ ' : '') + new Intl.NumberFormat('vi-VN').format(price) + ' ₫' : 'Liên hệ báo giá',
+    checkout: checkoutUrl(product),
+    status: preorder || (out ? 'Tạm hết' : price && !starting ? 'Còn hàng' : 'Liên hệ xác nhận tình trạng'),
     availability: out ? 'OutOfStock' : preorder ? 'PreOrder' : price ? 'InStock' : undefined,
   };
 }
 
 function productPage(product, env) {
-  const { route, category, title, description, image, price, priceLabel, status, availability } = product;
+  const { route, category, title, description, image, price, priceLabel, status, availability, checkout } = product;
   const headTitle = excerpt(title, 60 - (name.length + 3)) + ' | ' + name;
   const trail = [['Trang chủ', '/'], [category.vi, categoryPath(category)], [title, route]];
   const order = googleFormUrl(env.VITE_ORDER_FORM_URL, title, env.VITE_ORDER_FORM_PRODUCT_ENTRY);
@@ -177,9 +180,10 @@ function productPage(product, env) {
           <div><dt>Tình trạng</dt><dd>${escapeHtml(status)}</dd></div>
         </dl>
         <div class="seo-contact">
-          <a class="button button-primary" href="${escapeHtml(ZALO_LINK)}">${status === 'Tạm hết' ? 'Báo tôi khi có hàng qua Zalo' : 'Liên hệ Zalo'}</a>
+          ${checkout ? `<a class="button button-primary" href="${escapeHtml(checkout)}">Mua ngay</a>` : ''}
+          <a class="button ${checkout ? 'button-outline' : 'button-primary'}" href="${escapeHtml(ZALO_LINK)}">${status === 'Tạm hết' ? 'Báo tôi khi có hàng qua Zalo' : checkout ? 'Hỏi qua Zalo' : 'Liên hệ Zalo'}</a>
           <a class="button button-outline" href="${escapeHtml(TELEGRAM_LINK)}">Telegram</a>
-          <a class="button button-outline" href="${escapeHtml(order && status !== 'Tạm hết' ? order : support)}">${status === 'Tạm hết' ? 'Hỗ trợ / Bảo hành' : 'Biểu mẫu đặt hàng'}</a>
+          ${checkout ? '' : `<a class="button button-outline" href="${escapeHtml(order && status !== 'Tạm hết' ? order : support)}">${status === 'Tạm hết' ? 'Hỗ trợ / Bảo hành' : 'Biểu mẫu đặt hàng'}</a>`}
         </div>
       </div>
     </div>
@@ -301,7 +305,7 @@ export async function writeStoreSeo(root, template, env = {}) {
     ...pages[about],
     body: fixedLanding(about, `<h1>Giới thiệu Patrick Tech Store</h1>${brand}
       <p>Patrick Tech Store là cửa hàng của Patrick Tech Co. trong hệ sinh thái Patrick Tech Media. Patrick Tech Co. được Nguyễn Hoàng Phú (Patrick) sáng lập năm 2020.</p>
-      <h2>Cách mua</h2><p>Chọn gói trong danh mục để xem giá VNĐ, thời hạn và hình thức bàn giao. Sau đó mở <a href="/ticket/">trang Đặt hàng / Bảo hành</a> hoặc liên hệ cửa hàng để xác nhận đơn và hướng dẫn thanh toán.</p>
+      <h2>Cách mua</h2><p>Chọn gói trong danh mục để xem giá VNĐ, thời hạn và hình thức bàn giao. Bấm Mua ngay, nhập số Zalo nhận hàng và thanh toán qua PayOS. Bạn cũng có thể nhắn cửa hàng để hỏi trước khi đặt.</p>
       <h2>Hỗ trợ và bảo hành</h2><p>Điều kiện bảo hành phụ thuộc vào từng sản phẩm và thông tin đã xác nhận khi đặt hàng. Khi cần hỗ trợ, gửi tên sản phẩm, thông tin đơn và mô tả sự cố qua biểu mẫu bảo hành hoặc kênh liên hệ của cửa hàng.</p>
       <p><a href="${ZALO_LINK}">Zalo 0933 684 560</a> · <a href="${TELEGRAM_LINK}">Telegram @Patrick_Tech_Fullapp</a> · <a href="/cau-hoi-thuong-gap/">Câu hỏi thường gặp</a></p>`),
   });
@@ -310,7 +314,7 @@ export async function writeStoreSeo(root, template, env = {}) {
     ...pages[faqRoute],
     body: fixedLanding(faqRoute, `<h1>Câu hỏi thường gặp</h1><div class="seo-faq">${faq.map(([question, answer]) =>
       `<section><h2>${escapeHtml(question)}</h2><p>${escapeHtml(answer)}</p></section>`
-    ).join('\n')}</div><p><a href="/ticket/">Đặt hàng / Bảo hành</a> · <a href="${ZALO_LINK}">Zalo</a> · <a href="${TELEGRAM_LINK}">Telegram</a></p>`),
+    ).join('\n')}</div><p><a href="/ticket/">Bảo hành và hỗ trợ</a> · <a href="${ZALO_LINK}">Zalo</a> · <a href="${TELEGRAM_LINK}">Telegram</a></p>`),
     schema: [{
       '@type': 'FAQPage',
       mainEntity: faq.map(([question, text]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text } })),
@@ -347,7 +351,7 @@ export async function writeStoreSeo(root, template, env = {}) {
     '# ' + name, '', '> ' + pages['/'].description, '', BRAND_NOTE + ' · ' + MEDIA_URL, '',
     '## Trang chính',
     ...[['Trang chủ', '/'], ['Giới thiệu', about], ['Câu hỏi thường gặp', faqRoute],
-      ['Thư viện tài liệu', '/courses/'], ['Đặt hàng / Bảo hành', '/ticket/']].map(([label, path]) => `- [${label}](${STORE_URL}${path})`),
+      ['Thư viện tài liệu', '/courses/'], ['Bảo hành và hỗ trợ', '/ticket/']].map(([label, path]) => `- [${label}](${STORE_URL}${path})`),
     '', '## Danh mục', ...categoryLinks.map(([label, path]) => `- [${label}](${STORE_URL}${path})`), '',
     '## Liên hệ', `- [Zalo](${ZALO_LINK})`, `- [Telegram](${TELEGRAM_LINK})`,
     `- [Danh sách sản phẩm đầy đủ](${STORE_URL}/llms-full.txt)`, '',

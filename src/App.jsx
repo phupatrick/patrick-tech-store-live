@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { cleanCatalogProduct, isOutOfStock, preorderLabel } from './catalog-text.js';
+import { applyStorefrontChanges, isPayable, isStartingPrice, splitTitle } from './product-price.js';
+import { BuyButton, StoreHome } from './StoreHome.jsx';
 import { BRAND_NOTE, categories as catalogCategoryLabels, googleFormUrl, MEDIA_URL, pages, STORE_LOGO, TELEGRAM_LINK, ZALO_LINK } from './store-metadata.js';
 import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
 import { RefundCalculator, refundPath, refundTitle } from './RefundCalculator.jsx';
@@ -14,7 +16,6 @@ function getRequestForms(product) {
   return order && warranty && order !== warranty ? { order, warranty } : null;
 }
 
-const storefrontForms = getRequestForms();
 const staticLandingElement = document.querySelector('[data-store-landing]');
 const staticLanding = staticLandingElement && {
   route: staticLandingElement.dataset.storeLanding,
@@ -46,30 +47,17 @@ function readSavedProductIds() {
   return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []);
 }
 
-const hashtags = ['#chatgpt', '#youtubepremium', '#canva', '#duolingo', '#adobe', '#capcut', '#notion', '#grok', '#office365', '#spotify', '#netflix', '#figma'];
 import { ResourceLibrary, resourceSections } from './ResourceLibrary.jsx';
 import { ResourceDirectory } from './ResourceDirectory.jsx';
 
 const copy = {
   vi: {
     language: 'English',
-    visitSite: 'Sang patricktechmedia.com',
-    heroTitle: 'Mua công cụ đúng.',
-    heroAccent: 'Làm việc nhanh hơn.',
-    heroText: 'Kho sản phẩm số đã xác thực, có sẵn link hỗ trợ qua Zalo và Telegram khi bạn cần mua nhanh.',
-    search: 'Tìm voucher giảm giá, tài khoản hoặc phần mềm số...',
-    find: 'Tìm kiếm',
-    categories: 'Danh mục',
-    featured: 'Sản phẩm của Patrick Tech',
+    visitSite: 'Tin công nghệ',
     viewAll: 'Xem tất cả',
-    paymentNote: 'Thanh toán VNĐ · Hỗ trợ sau mua',
     skipProducts: 'Bỏ qua tới sản phẩm',
     menu: 'Menu',
-    notifyStock: 'Báo tôi khi có hàng',
     outOfStock: 'Tạm hết',
-    verified: 'Đã xác thực',
-    digital: 'Tài nguyên số',
-    delivery: 'Giao online',
     close: 'Đóng',
     noResult: 'Chưa có sản phẩm trong danh mục này.',
     noSearchResult: (query) => `Không tìm thấy sản phẩm cho '${query}'.`,
@@ -86,20 +74,15 @@ const copy = {
     footerPrivacy: 'Quyền riêng tư',
     footerTerms: 'Điều khoản sử dụng',
     saved: 'sản phẩm đã lưu',
-    headerOrder: 'Đặt hàng / Bảo hành',
-    contactToBuy: 'Liên hệ mua hàng',
+    headerOrder: 'Bảo hành',
+    askZalo: 'Hỏi qua Zalo',
+    openPage: 'Mở trang riêng của sản phẩm',
     viewDescription: '\u004d\u00f4 t\u1ea3',
-    priceLabel: 'Gi\u00e1',
-    sellerLabel: 'Ng\u01b0\u1eddi b\u00e1n',
-    catalogLink: 'Xem tr\u00ean catalog',
     noDescription: 'Catalog ch\u01b0a c\u00f3 m\u00f4 t\u1ea3 chi ti\u1ebft cho s\u1ea3n ph\u1ea9m n\u00e0y.',
-    contactTitle: 'Chọn cách liên hệ để mua sản phẩm',
     zalo: 'Zalo 0933684560',
     telegram: 'Telegram @Patrick_Tech_Fullapp',
     supportDetails: '2. Chi tiết yêu cầu',
     supportWarranty: 'Hỗ trợ / Bảo hành',
-    ticket: 'Gửi Ticket Hỗ Trợ / Đặt Hàng',
-    ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Gửi yêu cầu trực tiếp',
     ticketIntro: 'Mở biểu mẫu Google để gửi yêu cầu đặt hàng hoặc bảo hành.',
     ticketFallbackIntro: 'Điền biểu mẫu bên dưới để gửi yêu cầu đến Patrick Tech.',
@@ -109,7 +92,6 @@ const copy = {
     warrantySignIn: 'Biểu mẫu bảo hành yêu cầu đăng nhập Google.',
     ticketContactTitle: 'Cần hỗ trợ nhanh?',
     ticketContactSection: '1. Thông tin liên hệ nhận kết quả',
-    ticketNamePlaceholder: 'Họ tên hoặc biệt danh',
     ticketTypeSection: '2. Phân loại yêu cầu',
     ticketWarrantyDetails: '3. Chi tiết bảo hành',
     ticketNewDetails: '3. Chi tiết yêu cầu mới',
@@ -129,38 +111,22 @@ const copy = {
     ticketContactType: 'Kênh liên hệ',
     ticketContactInfo: 'Thông tin liên hệ',
     ticketContactPlaceholder: 'Số điện thoại, username hoặc email',
-    ticketRequestType: 'Loại yêu cầu',
     ticketWarranty: 'Bảo hành / hỗ trợ đơn hàng',
     ticketNewTask: 'Đặt hàng / yêu cầu mới',
-    ticketDetails: 'Nội dung yêu cầu',
     ticketDetailsPlaceholder: 'Mô tả sản phẩm, vấn đề hoặc điều bạn cần hỗ trợ...',
     ticketSend: 'Gửi ticket',
     ticketSending: 'Đang gửi...',
     ticketSuccess: 'Đã tạo ticket',
     ticketSuccessText: 'Mã ticket của bạn là',
     ticketError: 'Chưa gửi được ticket. Vui lòng thử lại hoặc liên hệ qua Telegram.',
-    storeNoteTitle: 'Sản phẩm của Patrick Tech',
-    storeNoteText: 'Kho sản phẩm, phần mềm và web mẫu do Patrick Tech phát triển hoặc tuyển chọn, có hỗ trợ sau mua.',
   },
   en: {
     language: 'Tiếng Việt',
-    visitSite: 'Go to patricktechmedia.com',
-    heroTitle: 'Buy better tools.',
-    heroAccent: 'Work faster.',
-    heroText: 'A verified catalog of digital products with quick Zalo and Telegram contact when you want to buy fast.',
-    search: 'Search discounts, accounts, or digital software...',
-    find: 'Search',
-    categories: 'Categories',
-    featured: 'Patrick Tech Products',
+    visitSite: 'Tech news',
     viewAll: 'View all',
-    paymentNote: 'Pay in VND · After-sales support',
     skipProducts: 'Skip to products',
     menu: 'Menu',
-    notifyStock: 'Notify me when available',
     outOfStock: 'Out of stock',
-    verified: 'Verified',
-    digital: 'Digital goods',
-    delivery: 'Online delivery',
     close: 'Close',
     noResult: 'There are no products in this category yet.',
     noSearchResult: (query) => `No products found for '${query}'.`,
@@ -177,20 +143,15 @@ const copy = {
     footerPrivacy: 'Privacy',
     footerTerms: 'Terms of use',
     saved: 'saved products',
-    headerOrder: 'Orders / Warranty',
-    contactToBuy: 'Contact us to buy',
+    headerOrder: 'Warranty',
+    askZalo: 'Ask on Zalo',
+    openPage: 'Open the product page',
     viewDescription: 'Description',
-    priceLabel: 'Price',
-    sellerLabel: 'Seller',
-    catalogLink: 'View on catalog',
     noDescription: 'This product does not have a detailed catalog description yet.',
-    contactTitle: 'Choose a contact method to buy this product',
     zalo: 'Zalo 0933684560',
     telegram: 'Telegram @Patrick_Tech_Fullapp',
     supportDetails: '2. Request details',
     supportWarranty: 'Support / Warranty',
-    ticket: 'Submit Ticket / Support',
-    ticketEn: 'Submit Ticket / Support',
     ticketTitle: 'Send a request directly',
     ticketIntro: 'Open a Google form to place an order or request warranty support.',
     ticketFallbackIntro: 'Use the form below to send a request to Patrick Tech.',
@@ -200,7 +161,6 @@ const copy = {
     warrantySignIn: 'The warranty form requires a Google sign-in.',
     ticketContactTitle: 'Need a quick reply?',
     ticketContactSection: '1. Contact information',
-    ticketNamePlaceholder: 'Full name or nickname',
     ticketTypeSection: '2. Request type',
     ticketWarrantyDetails: '3. Warranty details',
     ticketNewDetails: '3. New request details',
@@ -220,18 +180,14 @@ const copy = {
     ticketContactType: 'Contact channel',
     ticketContactInfo: 'Contact details',
     ticketContactPlaceholder: 'Phone number, username, or email',
-    ticketRequestType: 'Request type',
     ticketWarranty: 'Warranty / order support',
     ticketNewTask: 'New order / request',
-    ticketDetails: 'Request details',
     ticketDetailsPlaceholder: 'Describe the product, issue, or support you need...',
     ticketSend: 'Send ticket',
     ticketSending: 'Sending...',
     ticketSuccess: 'Ticket created',
     ticketSuccessText: 'Your ticket code is',
     ticketError: 'The ticket could not be sent. Please try again or contact us on Telegram.',
-    storeNoteTitle: 'Patrick Tech Products',
-    storeNoteText: 'Products, software, and web samples developed or curated by Patrick Tech with post-purchase support.',
   }
 };
 
@@ -247,10 +203,11 @@ function localizedCategory(product, language) {
 const formatPrice = (value, fallbackText, language) => {
   if (isOutOfStock(fallbackText)) return language === 'en' ? copy.en.outOfStock : fallbackText;
   if (typeof value === 'number' && value > 0) {
+    const from = isStartingPrice({ priceText: fallbackText }) ? (language === 'en' ? 'From ' : 'Từ ') : '';
     if (language === 'en') {
-      return '≈' + new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value / VND_PER_USD);
+      return from + '≈' + new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value / VND_PER_USD);
     }
-    return `${new Intl.NumberFormat('vi-VN').format(value)}đ`;
+    return `${from}${new Intl.NumberFormat('vi-VN').format(value)}đ`;
   }
   if (language === 'en') return 'Contact us';
   return fallbackText || 'Liên hệ';
@@ -263,7 +220,7 @@ function ProductPrice({ product, language }) {
   return <>
     <strong>{formatPrice(product?.price, product?.priceText, language)}</strong>
     {preorder && <small className="product-availability">{preorder}</small>}
-    {approximate && <small className="vnd-payment-note">Thanh toán bằng VNĐ</small>}
+    {approximate && <small className="vnd-payment-note">{`${new Intl.NumberFormat('en-US').format(product.price)} VND`}</small>}
   </>;
 }
 
@@ -374,47 +331,6 @@ function StoreFooter({ language, saved, onHome, onNavigate }) {
         {saved > 0 && <small>{saved} {t.saved}</small>}
       </div>
     </footer>
-  );
-}
-
-const englishBadges = {
-  'Đã xác thực': 'Verified',
-  'Đáng tin cậy': 'Trusted',
-  'Patrick Tech cung cấp': 'Provided by Patrick Tech',
-};
-
-function ProductCard({ product, language, saved, onToggleSave, onBuy, onViewDescription, onTicket, buyLabel, descriptionLabel, ticketLabel }) {
-  const sourceBadge = product.badge === 'Hàng nội bộ' ? 'Patrick Tech cung cấp' : product.badge;
-  const badge = sourceBadge === 'Tạm dừng' ? '' : (language === 'en' && englishBadges[sourceBadge]) || sourceBadge;
-  return (
-    <article className={product.outOfStock ? 'product-card is-out-of-stock' : 'product-card'}>
-      <div className="product-visual">
-        <img src={product.image} alt={product.title} width="258" height="258" loading="lazy" />
-      </div>
-      <div className="product-card-status">
-        {badge && (
-          <span className="badge">
-            {product.badge === 'Đã xác thực' && <span className="badge-check" aria-hidden="true">✓</span>}
-            {badge}
-          </span>
-        )}
-        <button className={saved ? 'save-button is-saved' : 'save-button'} aria-label={language === 'en' ? 'Save product' : 'Lưu sản phẩm'} aria-pressed={saved} onClick={() => onToggleSave(product.id)}>♡</button>
-      </div>
-      <div className="product-info">
-        <p>{localizedCategory(product, language)}</p>
-        <h3>{product.seoPath ? <a href={product.seoPath}>{product.title}</a> : product.title}</h3>
-        <ProductPrice product={product} language={language} />
-        <div className="product-actions-row">
-          <button className="description-button" onClick={(event) => onViewDescription(product, event.currentTarget)}>{descriptionLabel}</button>
-          {product.outOfStock ? (
-            <a className="buy-button" href={ZALO_LINK} target="_blank" rel="noreferrer">{copy[language].notifyStock}</a>
-          ) : (
-            <button className="buy-button" onClick={(event) => onBuy(product, event.currentTarget)}>{buyLabel}</button>
-          )}
-          <button className="ticket-button" onClick={() => onTicket(product)}>{ticketLabel}</button>
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -594,7 +510,7 @@ export default function App() {
   const [ticketProductTitle, setTicketProductTitle] = useState(() => new URLSearchParams(window.location.search).get('product') || '');
 
   const t = copy[language];
-  const purchaseForm = modal === 'contact' ? getRequestForms(selectedProduct?.title)?.order : null;
+  const purchaseForm = selectedProduct && modal ? getRequestForms(selectedProduct.title)?.order : null;
   const isLibraryPage = activePage === '/courses/';
   const activeResourceSection = resourceSections.find((section) => section.href === activePage);
   const searchIndex = useMemo(() => products.map((product) => ({
@@ -611,7 +527,6 @@ export default function App() {
   const categoryProducts = searchIndex.filter(({ product }) =>
     activeCategory === 'all' || product.catalogCategory === activeCategory
   );
-  const visibleTags = hashtags.filter((tag) => categoryProducts.some(({ text }) => text.includes(normalizeSearch(tag.slice(1)))));
   const search = normalizeSearch(query);
   const filteredProducts = categoryProducts.filter(({ text }) => text.includes(search)).map(({ product }) => product);
 
@@ -676,12 +591,6 @@ export default function App() {
     else nextIds.add(id);
     setSavedProductIds(nextIds);
     writeStorePreference(savedProductsKey, [...nextIds]);
-  };
-
-  const openBuyModal = (product, opener) => {
-    modalOpener.current = opener;
-    setSelectedProduct(product);
-    setModal('contact');
   };
 
   const openDescriptionModal = (product, opener) => {
@@ -786,6 +695,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    let loaded = false;
 
     async function loadProducts() {
       try {
@@ -794,27 +704,22 @@ export default function App() {
         if (!response.ok) throw new Error('catalog fetch failed');
         const data = await response.json();
         if (active && Array.isArray(data.products)) {
-          setProducts(data.products.map(normalizeProduct));
+          // The published catalog already holds the shop's own changes, so show it first and then refresh them.
+          if (!loaded) setProducts(data.products.map(normalizeProduct));
+          loaded = true;
           setCatalogStatus('ready');
           try {
             const response = await fetch(TICKET_LINK.replace(/\/$/, '') + '/api/store-admin?public=1', {signal: AbortSignal.timeout(6000)});
             if (response.ok) {
               const {changes} = await response.json();
-              const items = new Map(data.products.map(p => [String(p.id), p]));
-              for (const {section,id,content,removed} of changes) {
-                if (section === 'products') {
-                  if (removed) items.delete(id);
-                  else items.set(id, {...items.get(id), ...content, id});
-                }
-              }
-              if (active) setProducts([...items.values()].map(normalizeProduct));
+              if (active) setProducts(applyStorefrontChanges(data.products, changes).map(normalizeProduct));
             }
-          } catch { /* Danh mục Zalo vẫn dùng được khi dịch vụ quản trị tạm ngưng. */ }
+          } catch { /* Danh mục đã xuất bản vẫn dùng được khi dịch vụ quản trị tạm ngưng. */ }
         } else if (active) {
           setCatalogStatus('error');
         }
       } catch {
-        if (active) {
+        if (active && !loaded) {
           setCatalogStatus('error');
         }
       }
@@ -841,19 +746,18 @@ export default function App() {
         <div className="nav-wrap">
           <Logo onClick={goToStore} />
           <div className="header-controls">
-            <a className="ticket-header-button" href="/ticket/" aria-current={activePage === '/ticket/' ? 'page' : undefined} onClick={(event) => followPageLink(event, '/ticket/')}>{t.headerOrder}</a>
+            <a className="header-support" href="/ticket/" aria-current={activePage === '/ticket/' ? 'page' : undefined} onClick={(event) => followPageLink(event, '/ticket/')}>{t.headerOrder}</a>
             <button id="store-menu-toggle" className="store-menu-toggle" type="button" aria-label={t.menu} aria-expanded={menuOpen} aria-controls="store-nav" onClick={() => setMenuOpen((open) => !open)}>
               <Menu size={24} aria-hidden="true" />
             </button>
             <nav id="store-nav" className={menuOpen ? 'store-nav is-open' : 'store-nav'} aria-label={t.menu}>
-              <a className="course-header-button" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>
-                <BookOpen size={17} aria-hidden="true" />
+              <a className="nav-link" href="/courses/" aria-current={isLibraryPage ? 'page' : undefined} onClick={(event) => followPageLink(event, '/courses/')}>
                 {language === 'vi' ? 'Tài liệu' : 'Resources'}
               </a>
-              <a className="language-button" href="/gioi-thieu/" aria-current={activePage === '/gioi-thieu/' ? 'page' : undefined}>{t.footerAbout}</a>
-              <a className="language-button" href="/cau-hoi-thuong-gap/" aria-current={activePage === '/cau-hoi-thuong-gap/' ? 'page' : undefined}>{language === 'vi' ? 'Câu hỏi thường gặp' : 'FAQ'}</a>
-              <a className="domain-button" href={MEDIA_URL} target="_blank" rel="noreferrer">{t.visitSite}</a>
-              {!isStaticLanding && <button className="language-button" onClick={toggleLanguage}>{t.language}</button>}
+              <a className="nav-link" href="/gioi-thieu/" aria-current={activePage === '/gioi-thieu/' ? 'page' : undefined}>{t.footerAbout}</a>
+              <a className="nav-link" href="/cau-hoi-thuong-gap/" aria-current={activePage === '/cau-hoi-thuong-gap/' ? 'page' : undefined}>{language === 'vi' ? 'Câu hỏi thường gặp' : 'FAQ'}</a>
+              <a className="nav-link" href={MEDIA_URL} target="_blank" rel="noreferrer">{t.visitSite}</a>
+              {!isStaticLanding && <button className="nav-link nav-language" onClick={toggleLanguage}>{t.language}</button>}
             </nav>
           </div>
         </div>
@@ -873,144 +777,46 @@ export default function App() {
           <TicketPage language={language} selectedProduct={selectedProduct} productTitle={ticketProductTitle} ticketCode={ticketCode} ticketSubmitting={ticketSubmitting} onSubmit={submitTicket} onBack={() => selectPage('/')} onNavigate={followPageLink} />
         ) : activePage === refundPath ? (
           <RefundCalculator language={language} supportLabel={t.supportWarranty} onBack={(event) => followPageLink(event, '/ticket/')} />
-        ) : <>
-        <LuckyWheelBanner language={language} onNavigate={followPageLink} />
-        <section className="hero">
-          <div className="hero-inner">
-            <div className="hero-copy">
-              <p className="section-kicker">patricktechmedia.store</p>
-              <h1>{t.heroTitle}<br /><em>{t.heroAccent}</em></h1>
-              <p className="hero-description">{t.heroText}</p>
-              <div className="page-note">
-                <p className="section-kicker">{t.storeNoteTitle}</p>
-                <p>{t.storeNoteText}</p>
-              </div>
-            </div>
-            <div className="hero-media">
-              <div className="media-grid"></div>
-              <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=960&q=80" alt="Lập trình trên màn hình máy tính" />
-              <div className="hero-status"><span></span><div><b>{t.verified}</b><small>{t.digital}</small></div></div>
-              <div className="purchase-note">{t.paymentNote}</div>
-            </div>
-          </div>
-        </section>
-
-        <section className="search-region" id="explore">
-          <form className="search-bar" role="search" onSubmit={(event) => {
-            event.preventDefault();
-            document.getElementById('products')?.focus();
-          }}>
-            <span aria-hidden="true">⌕</span>
-            <input type="search" value={query} onChange={(event) => updateFilters(event.target.value, category)} placeholder={t.search} aria-label={t.find} />
-            <button type="submit">{t.find}</button>
-          </form>
-          <div className="category-row">
-            <span>{t.categories}</span>
-            {visibleCategories.filter(({ id }) => id !== 'all').map(({ id, label }) => (
-              <button key={id} onClick={() => updateFilters('', id)}>{label}</button>
-            ))}
-            {visibleTags.map((tag) => <button key={tag} className="tag-chip" onClick={() => updateFilters(tag.slice(1), activeCategory)}>{tag}</button>)}
-          </div>
-        </section>
-
-          <section className="content-section products-section" id="products" tabIndex={-1}>
-            <div className="section-heading">
-              <div><p className="section-kicker">{t.delivery}</p><h2>{t.featured}</h2></div>
-              <a href="#products" onClick={() => updateFilters('', 'all')}>{t.viewAll} <b>↗</b></a>
-            </div>
-            <div className="product-category-picker" role="group" aria-label={t.categories}>
-              {visibleCategories.map((category) => (
-                <button
-                  key={category.id}
-                  aria-pressed={activeCategory === category.id}
-                  className={activeCategory === category.id ? 'is-active' : ''}
-                  onClick={() => updateFilters(query, category.id)}
-                >
-                  {category.label}
-                </button>
-              ))}
-            </div>
-            {catalogStatus === 'loading' && <p className="catalog-note">{t.loadingProducts}</p>}
-            {catalogStatus === 'error' && <p className="catalog-note is-warning">{t.catalogError}</p>}
-            <div className="product-grid" aria-busy={catalogStatus === 'loading'}>
-              {catalogStatus === 'loading' ? null : filteredProducts.length ? filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  language={language}
-                  saved={savedProductIds.has(product.id)}
-                  onToggleSave={toggleSavedProduct}
-                  onBuy={openBuyModal}
-                  onTicket={openTicketPage}
-                  onViewDescription={openDescriptionModal}
-                  buyLabel={t.contactToBuy}
-                  descriptionLabel={t.viewDescription}
-                  ticketLabel={t.ticket}
-                />
-              )) : (
-                <div className="empty-state">
-                  <p role="status">{search ? t.noSearchResult(query.trim()) : t.noResult}</p>
-                  <div className="empty-state-actions">
-                    <a className="button contact-action contact-action-zalo" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
-                    <a className="button contact-action contact-action-telegram" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
-                    {storefrontForms ? (
-                      <a className="button contact-action contact-action-ticket" href="/ticket/" onClick={(event) => followPageLink(event, '/ticket/')}>{t.ticket}</a>
-                    ) : (
-                      <a className="button contact-action contact-action-ticket" href={TICKET_LINK} target="_blank" rel="noreferrer">{t.ticket}</a>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-        </>}
+        ) : (
+          <StoreHome
+            language={language} products={filteredProducts} categories={visibleCategories} activeCategory={activeCategory}
+            query={query} onFilter={updateFilters} status={catalogStatus}
+            notes={{ loading: t.loadingProducts, error: t.catalogError, none: t.noResult, noSearch: t.noSearchResult }}
+            savedIds={savedProductIds} onToggleSave={toggleSavedProduct} onView={openDescriptionModal}
+            renderPrice={(product) => <ProductPrice product={product} language={language} />}
+            zaloLink={ZALO_LINK} telegramLink={TELEGRAM_LINK} onNavigate={followPageLink}
+          >
+            <LuckyWheelBanner language={language} onNavigate={followPageLink} />
+          </StoreHome>
+        )}
       </main>
 
       <StoreFooter language={language} saved={savedProductIds.size} onHome={goToStore} onNavigate={followPageLink} />
 
       {notice && <div className="toast">{notice}</div>}
 
-      {modal && (
+      {modal && selectedProduct && (
         <ProductDialog closeLabel={t.close} onClose={closeModal}>
-          {modal === 'description' ? (
-            <div className="contact-sheet">
-              <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
-              <h2 id="product-dialog-title">{t.viewDescription}</h2>
-              <div className="product-detail-summary">
-                <img src={selectedProduct?.image} alt="" width="96" height="96" />
-                <div>
-                  <p className="contact-product">{selectedProduct?.title}</p>
-                  <dl className="detail-list">
-                    <div><dt>{t.priceLabel}</dt><dd><ProductPrice product={selectedProduct} language={language} /></dd></div>
-                    <div><dt>{t.sellerLabel}</dt><dd>{selectedProduct?.sellerName || 'Patrick Tech Media'}</dd></div>
-                  </dl>
-                </div>
-              </div>
-              <div className="description-sheet">
-                {selectedProduct?.description
-                  ? <CatalogDescription text={selectedProduct.description} />
-                  : t.noDescription}
-              </div>
-              {selectedProduct?.seoPath && <a className="catalog-link" href={selectedProduct.seoPath}>{language === 'vi' ? 'Xem trang sản phẩm' : 'View product page'}</a>}
-              {selectedProduct?.path ? <a className="catalog-link" href={selectedProduct.path} target="_blank" rel="noreferrer">{t.catalogLink}</a> : null}
-              {selectedProduct?.outOfStock ? (
-                <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.notifyStock}</a>
-              ) : (
-                <button className="button button-primary button-full" onClick={() => setModal('contact')}>{t.contactToBuy}</button>
-              )}
-            </div>
-          ) : (
-            <div className="contact-sheet">
-              <p className="section-kicker">{localizedCategory(selectedProduct, language)}</p>
-              <h2 id="product-dialog-title">{t.contactTitle}</h2>
-              <p className="contact-product">{selectedProduct?.title}</p>
-              <div className="contact-links">
-                {purchaseForm && <a className="button button-primary button-full" href={purchaseForm} target="_blank" rel="noreferrer">{t.openOrderForm}</a>}
-                <a className="button button-primary button-full" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.zalo}</a>
-                <a className="button button-secondary button-full" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">{t.telegram}</a>
+          <div className="product-sheet">
+            <div className="product-sheet-top">
+              <img src={selectedProduct.image} alt="" width="132" height="132" />
+              <div>
+                <p className="card-tag">{splitTitle(selectedProduct.title).tag || localizedCategory(selectedProduct, language)}</p>
+                <h2 id="product-dialog-title">{splitTitle(selectedProduct.title).name}</h2>
+                <div className="card-price"><ProductPrice product={selectedProduct} language={language} /></div>
               </div>
             </div>
-          )}
+            <div className="product-sheet-actions">
+              <BuyButton product={selectedProduct} language={language} zaloLink={ZALO_LINK} />
+              {purchaseForm && !selectedProduct.outOfStock && !isPayable(selectedProduct) && <a className="button button-outline" href={purchaseForm} target="_blank" rel="noreferrer">{t.openOrderForm}</a>}
+              <a className="button button-outline" href={ZALO_LINK} target="_blank" rel="noreferrer">{t.askZalo}</a>
+              <a className="button button-outline" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">Telegram</a>
+            </div>
+            <div className="description-sheet" tabIndex={0} role="region" aria-label={t.viewDescription}>
+              {selectedProduct.description ? <CatalogDescription text={selectedProduct.description} /> : t.noDescription}
+            </div>
+            {selectedProduct.seoPath && <a className="product-sheet-link" href={selectedProduct.seoPath}>{t.openPage}</a>}
+          </div>
         </ProductDialog>
       )}
     </div>

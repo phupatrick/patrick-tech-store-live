@@ -63,3 +63,4 @@ dialog::backdrop { background: #1028209c; }
 .trial-table-scroll table { width: 100%; min-width: 600px; border-collapse: collapse; }
 .trial-table-scroll th, .trial-table-scroll td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; }
 .trial-table-scroll th { background: var(--page); }
+.access-panel + .access-panel { margin-top: 16px; }

@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { getCatalogProducts } from '../api/_lib/zalo.js';
 import { cleanCatalogProduct, cleanCatalogText } from '../src/catalog-text.js';
+import { applyStorefrontChanges } from '../src/product-price.js';
 
 const OUT = process.argv[2] || new URL('../public/catalog.json', import.meta.url);
 
@@ -50,13 +51,25 @@ function warnCatalogDifferences(product) {
   }
 }
 
+// Prices and removals from /quanly/ go into the static pages too. The browser still applies the newest ones.
+async function storefrontChanges() {
+  try {
+    const response = await fetch('https://telegram-ticket-system.vercel.app/api/store-admin?public=1', { signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return (await response.json()).changes;
+  } catch (error) {
+    console.warn('Chưa đọc được thay đổi từ trang quản lý:', error?.message || error);
+    return [];
+  }
+}
+
 try {
   const data = await getCatalogProducts();
   if (data.errors.length) {
     throw new Error(`Zalo catalog sync incomplete (${data.errors.length} failed catalogs).`);
   }
   const overrides = JSON.parse(await readFile(new URL('../data/catalog-overrides.json', import.meta.url), 'utf8'));
-  const products = data.products.map((product) => {
+  const products = applyStorefrontChanges(data.products.map((product) => {
     warnCatalogDifferences(product);
     const override = overrides[product.id];
     return cleanCatalogProduct({
@@ -66,13 +79,13 @@ try {
       availability: override?.availability ?? product.availability,
       leadTimeHours: override?.leadTimeHours ?? product.leadTimeHours,
     });
-  });
+  }), await storefrontChanges()).map(cleanCatalogProduct);
   const payload = {
     source: data.source,
     catalogName: data.catalogName,
     catalogs: data.catalogs,
     errors: data.errors,
-    total: data.total,
+    total: products.length,
     syncedAt: data.syncedAt,
     products,
   };
