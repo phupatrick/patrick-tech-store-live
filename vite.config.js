@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => ({
       input: {
         store: resolve('index.html'),
         admin: resolve('quanly/index.html'),
+        preorder: resolve('dattruoc/index.html'),
       },
     },
   },

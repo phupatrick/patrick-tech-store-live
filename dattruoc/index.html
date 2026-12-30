@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#eef5f0" />
+    <title>Đặt trước | Patrick Tech Store</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="frame masthead">
+        <a class="brand" href="/"><img src="/brand/logo-512.png" width="44" height="44" alt="" />Patrick Tech Store</a>
+        <button id="logout" type="button" class="quiet" hidden>Đăng xuất</button>
+      </div>
+    </header>
+    <main class="frame">
+      <p id="startup-status" role="status">Đang kiểm tra phiên đăng nhập…</p>
+      <noscript>Vui lòng bật JavaScript để đăng nhập.</noscript>
+
+      <section id="auth-panel" class="access-panel" hidden>
+        <h1>Đăng nhập để xem sản phẩm</h1>
+        <button id="google-signin" type="button" class="quiet full">Tiếp tục với Google</button>
+        <p class="divider">hoặc dùng email</p>
+        <form id="email-form" method="post">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required />
+          <label for="password">Mật khẩu</label>
+          <input id="password" type="password" autocomplete="current-password" required />
+          <button id="email-submit" class="primary full" type="submit">Đăng nhập</button>
+        </form>
+        <div class="account-actions">
+          <button id="switch-mode" class="text-button" type="button">Đăng ký tài khoản</button>
+          <button id="reset" class="text-button" type="button">Quên mật khẩu?</button>
+        </div>
+      </section>
+
+      <section id="verify-panel" class="access-panel" hidden>
+        <h1>Xác minh email</h1>
+        <p>Mở thư xác minh gửi đến <strong id="verify-email"></strong>, sau đó quay lại trang này.</p>
+        <button id="verify-refresh" class="primary full" type="button">Tôi đã xác minh email</button>
+        <button id="verify-resend" class="text-button" type="button">Gửi lại email xác minh</button>
+      </section>
+
+      <p id="account-status" class="feedback" role="status" aria-live="polite" hidden></p>
+      <section id="catalog-panel" hidden>
+        <h1>Danh mục sản phẩm</h1>
+        <div class="filters">
+          <input id="search" type="search" placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm" />
+          <select id="group" aria-label="Nhóm sản phẩm">
+            <option value="">Tất cả nhóm</option>
+          </select>
+        </div>
+        <p id="catalog-status" role="status"></p>
+        <button id="retry" class="quiet" type="button" hidden>Thử tải lại</button>
+        <ul id="products"></ul>
+      </section>
+    </main>
+    <dialog id="product-detail" aria-labelledby="detail-title">
+      <div class="detail-top">
+        <p id="detail-stock"></p>
+        <button id="close-detail" class="quiet" type="button">Đóng</button>
+      </div>
+      <h2 id="detail-title"></h2>
+      <img id="detail-photo" class="detail-photo" alt="" hidden />
+      <p id="detail-price" class="price"></p>
+      <p id="detail-description" class="description"></p>
+    </dialog>
+    <script type="module" src="/src/preorder.js"></script>
+  </body>
+</html>
