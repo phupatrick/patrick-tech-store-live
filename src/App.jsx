@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import { cleanCatalogProduct, isOutOfStock, preorderLabel } from './catalog-text.js';
-import { applyStorefrontChanges, isPayable, isStartingPrice, splitTitle } from './product-price.js';
+import { applyStorefrontChanges, CHECKOUT_URL, isPayable, isStartingPrice, splitTitle } from './product-price.js';
 import { BuyButton, StoreHome } from './StoreHome.jsx';
 import { BRAND_NOTE, categories as catalogCategoryLabels, googleFormUrl, MEDIA_URL, pages, STORE_LOGO, TELEGRAM_LINK, ZALO_LINK } from './store-metadata.js';
 import { LuckyWheelBanner, LuckyWheelPage, luckyWheelPath, luckyWheelTitle } from './LuckyWheel.jsx';
+import { FlashSaleBanner } from './FlashSaleBanner.jsx';
 import { RefundCalculator, refundPath, refundTitle } from './RefundCalculator.jsx';
 
 const TICKET_LINK = import.meta.env.VITE_TICKET_URL || 'https://telegram-ticket-system.vercel.app/';
@@ -84,12 +85,18 @@ const copy = {
     supportDetails: '2. Chi tiết yêu cầu',
     supportWarranty: 'Hỗ trợ / Bảo hành',
     ticketTitle: 'Gửi yêu cầu trực tiếp',
-    ticketIntro: 'Mở biểu mẫu Google để gửi yêu cầu đặt hàng hoặc bảo hành.',
+    ticketIntro: 'Chọn nơi bạn đã mua hàng để gửi yêu cầu nhanh nhất.',
     ticketFallbackIntro: 'Điền biểu mẫu bên dưới để gửi yêu cầu đến Patrick Tech.',
     chooseRequestForm: 'Bạn cần hỗ trợ gì?',
     openOrderForm: 'Mở biểu mẫu đặt hàng',
     openWarrantyForm: 'Mở biểu mẫu bảo hành',
-    warrantySignIn: 'Biểu mẫu bảo hành yêu cầu đăng nhập Google.',
+    warrantySignIn: 'Điền biểu mẫu, đính kèm được ảnh lỗi. Biểu mẫu yêu cầu đăng nhập Google.',
+    boughtOnline: 'Mua trên web hoặc bot',
+    boughtOnlineHelp: 'Mở đơn, bấm Báo lỗi / Bảo hành rồi mô tả lỗi. Shop nhận được ngay.',
+    openMyOrder: 'Mở đơn trên web',
+    openBot: 'Mở bot Telegram',
+    boughtZalo: 'Mua qua Zalo',
+    orderElse: 'Đặt hàng qua biểu mẫu',
     ticketContactTitle: 'Cần hỗ trợ nhanh?',
     ticketContactSection: '1. Thông tin liên hệ nhận kết quả',
     ticketTypeSection: '2. Phân loại yêu cầu',
@@ -153,12 +160,18 @@ const copy = {
     supportDetails: '2. Request details',
     supportWarranty: 'Support / Warranty',
     ticketTitle: 'Send a request directly',
-    ticketIntro: 'Open a Google form to place an order or request warranty support.',
+    ticketIntro: 'Choose where you bought your product to send a request.',
     ticketFallbackIntro: 'Use the form below to send a request to Patrick Tech.',
     chooseRequestForm: 'How can we help?',
     openOrderForm: 'Open order form',
     openWarrantyForm: 'Open warranty form',
-    warrantySignIn: 'The warranty form requires a Google sign-in.',
+    warrantySignIn: 'Fill in the form and attach a screenshot. It requires a Google sign-in.',
+    boughtOnline: 'Bought on the web or in the bot',
+    boughtOnlineHelp: 'Open your order, press Báo lỗi / Bảo hành and describe the problem. The shop gets it right away.',
+    openMyOrder: 'Open my web order',
+    openBot: 'Open the Telegram bot',
+    boughtZalo: 'Bought on Zalo',
+    orderElse: 'Order with a form',
     ticketContactTitle: 'Need a quick reply?',
     ticketContactSection: '1. Contact information',
     ticketTypeSection: '2. Request type',
@@ -396,11 +409,18 @@ function TicketPage({ language, selectedProduct, productTitle, ticketCode, ticke
           <div className="ticket-form-section">
             <h2>{t.chooseRequestForm}</h2>
             {displayedProduct && <p className="contact-product ticket-selected-product">{displayedProduct}</p>}
-            <div className="contact-links">
-              <a className="button button-primary button-full" href={requestForms.order} target="_blank" rel="noreferrer">{t.openOrderForm}</a>
-              <a className="button button-secondary button-full" href={requestForms.warranty} target="_blank" rel="noreferrer" aria-describedby="warranty-sign-in">{t.openWarrantyForm}</a>
+            <div className="support-route">
+              <h3>{t.boughtOnline}</h3>
+              <p>{t.boughtOnlineHelp}</p>
+              <a className="button button-primary button-full" href={CHECKOUT_URL + '?don=1'}>{t.openMyOrder}</a>
+              <a className="button button-outline button-full" href="https://t.me/PatrickTech_Bot" target="_blank" rel="noreferrer">{t.openBot}</a>
             </div>
-            <p id="warranty-sign-in">{t.warrantySignIn}</p>
+            <div className="support-route">
+              <h3>{t.boughtZalo}</h3>
+              <p id="warranty-sign-in">{t.warrantySignIn}</p>
+              <a className="button button-secondary button-full" href={requestForms.warranty} target="_blank" rel="noreferrer" aria-describedby="warranty-sign-in">{t.openWarrantyForm}</a>
+              <a className="button button-text" href={requestForms.order} target="_blank" rel="noreferrer">{t.orderElse}</a>
+            </div>
           </div>
         ) : ticketCode ? (
           <div className="ticket-success">
@@ -786,6 +806,7 @@ export default function App() {
             renderPrice={(product) => <ProductPrice product={product} language={language} />}
             zaloLink={ZALO_LINK} telegramLink={TELEGRAM_LINK} onNavigate={followPageLink}
           >
+            <FlashSaleBanner language={language} />
             <LuckyWheelBanner language={language} onNavigate={followPageLink} />
           </StoreHome>
         )}

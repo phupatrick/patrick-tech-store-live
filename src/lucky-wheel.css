@@ -157,3 +157,11 @@
 @media (prefers-reduced-motion: reduce) {
   .wheel-disc { transition: none; }
 }
+
+.sale-promo { background: #d5ff54; border-bottom-color: #b9e23a; }
+.sale-promo small { display: block; margin-top: 2px; font-size: .87rem; font-weight: 600; }
+.sale-promo s { opacity: .65; font-weight: 500; }
+.support-route { display: grid; gap: 10px; }
+.support-route + .support-route { margin-top: 24px; padding-top: 24px; border-top: 1px solid #dbe5df; }
+.support-route h3 { margin: 0; font-size: 1.05rem; }
+.support-route p { margin: 0; line-height: 1.55; }
