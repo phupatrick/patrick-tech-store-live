@@ -46,7 +46,7 @@ test('selectSeoProducts excludes social from the SEO catalog only', () => {
 test('only fixed prices link to the checkout page, and shop changes win over the catalog', async () => {
   const { applyStorefrontChanges, checkoutUrl, isPayable, splitTitle } = await import('../src/product-price.js');
   const product = { id: 'cat:1', title: '[Cấp riêng] Gói thử', price: 15000, priceText: '15.000 đ' };
-  assert.equal(checkoutUrl(product), 'https://telegram-account-shop-reset.vercel.app/mua/?sp=cat%3A1');
+  assert.equal(checkoutUrl(product), 'https://patricktechmedia.store/mua/?sp=cat%3A1');
   for (const priceText of ['Từ 100.000', 'Liên hệ', 'Tạm hết']) assert.equal(isPayable({ ...product, priceText }), false, priceText);
   assert.equal(isPayable({ ...product, price: null }), false);
   assert.deepEqual(splitTitle(product.title), { tag: 'Cấp riêng', name: 'Gói thử' });

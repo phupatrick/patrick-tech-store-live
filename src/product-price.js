@@ -1,6 +1,6 @@
 import { isOutOfStock } from './catalog-text.js';
 
-export const CHECKOUT_URL = 'https://telegram-account-shop-reset.vercel.app/mua/';
+export const CHECKOUT_URL = 'https://patricktechmedia.store/mua/';
 
 // "Từ 100.000" is a starting price: the shop has to quote before anyone pays.
 export function isStartingPrice(product) {
