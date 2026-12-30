@@ -46,6 +46,10 @@
       <p id="account-status" class="feedback" role="status" aria-live="polite" hidden></p>
       <section id="catalog-panel" hidden>
         <h1>Danh mục sản phẩm</h1>
+        <div id="balance-tools" class="account-actions" hidden>
+          <p>Số dư Patrick Tech <strong id="balance-amount"></strong></p>
+          <button id="add-balance" class="quiet" type="button">Nạp số dư</button>
+        </div>
         <div class="filters">
           <input id="search" type="search" placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm" />
           <select id="group" aria-label="Nhóm sản phẩm">
@@ -66,6 +70,27 @@
       <img id="detail-photo" class="detail-photo" alt="" hidden />
       <p id="detail-price" class="price"></p>
       <p id="detail-description" class="description"></p>
+      <button id="buy-product" type="button" class="primary" hidden>Chọn mua</button>
+    </dialog>
+    <dialog id="transaction" aria-labelledby="transaction-title">
+      <div class="detail-top">
+        <h2 id="transaction-title"></h2>
+        <button id="close-transaction" class="quiet" type="button">Đóng</button>
+      </div>
+      <form id="transaction-form" method="post">
+        <label id="transaction-quantity-label" for="transaction-quantity"></label>
+        <input id="transaction-quantity" type="number" inputmode="numeric" min="1" required />
+        <label for="transaction-method">Phương thức thanh toán</label>
+        <select id="transaction-method">
+          <option value="payos">PayOS</option>
+          <option value="balance">Số dư Patrick Tech</option>
+        </select>
+        <p>Tổng tiền <strong id="transaction-total"></strong></p>
+        <button id="submit-transaction" type="submit" class="primary">Xác nhận</button>
+      </form>
+      <a id="open-payos" hidden>Tiếp tục đến PayOS</a>
+      <button id="check-transaction" class="quiet" type="button" hidden>Kiểm tra thanh toán</button>
+      <p id="transaction-status" role="status"></p>
     </dialog>
     <script type="module" src="/src/preorder.js"></script>
   </body>

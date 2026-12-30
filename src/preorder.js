@@ -5,7 +5,12 @@ import {
 } from 'firebase/auth';
 import { cleanCatalogProduct, isOutOfStock, preorderLabel } from './catalog-text.js';
 import './preorder.css';
+import { setupPayments } from './preorder-payments.js';
+import { mountTrial } from './preorder-trial.js';
 
+if (new URLSearchParams(location.search).get('thu') === '1') {
+  mountTrial();
+} else {
 const auth = getAuth(initializeApp({
   apiKey: 'AIzaSyCLMV533rQEdY8Bm6WUm-H8b4gq22cB-MM',
   authDomain: 'patrick-tech-store.firebaseapp.com',
@@ -29,6 +34,7 @@ const filter = $('group');
 const search = $('search');
 const catalogStatus = $('catalog-status');
 const detail = $('product-detail');
+const payments = setupPayments(() => auth.currentUser);
 const sortVietnamese = new Intl.Collator('vi');
 const authButtons = document.querySelectorAll('#auth-panel button, #verify-panel button, #logout');
 const provider = new GoogleAuthProvider();
@@ -123,6 +129,7 @@ function openDetail(product) {
   photo.hidden = !product.image;
   if (product.image) photo.src = product.image;
   else photo.removeAttribute('src');
+  payments?.product(product, !isOutOfStock(product.priceText) && product.availability !== 'out_of_stock');
   detail.showModal();
 }
 
@@ -196,6 +203,7 @@ function showSession(user) {
   $('catalog-panel').hidden = !user?.emailVerified;
   $('logout').hidden = !user;
   $('verify-email').textContent = user?.email || '';
+  payments?.session(user);
   if (user?.emailVerified) {
     announce();
     void loadCatalog(user);
@@ -263,3 +271,4 @@ filter.addEventListener('change', renderProducts);
 $('detail-photo').addEventListener('error', event => { event.currentTarget.hidden = true; });
 $('close-detail').addEventListener('click', () => detail.close());
 onAuthStateChanged(auth, showSession);
+}
